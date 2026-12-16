@@ -133,16 +133,16 @@ const categories = collectCategories(posts);
     const familyBtn = document.getElementById('font-family-btn');
     if (familyBtn) {
       const initFam = document.documentElement.dataset.fontFamily || 'wenkai';
-      familyBtn.title = initFam === 'wenkai' ? '字体：霞鹜文楷' : '字体：现代无衬线';
+      familyBtn.title = initFam === 'wenkai' ? '字体：霞鹜文楷' : '字体：思源黑体';
       familyBtn.classList.toggle('font-serif-title', initFam === 'wenkai');
       familyBtn.addEventListener('click', () => {
         const current = document.documentElement.dataset.fontFamily || 'wenkai';
         const next = current === 'wenkai' ? 'sans' : 'wenkai';
         document.documentElement.dataset.fontFamily = next;
         familyBtn.classList.toggle('font-serif-title', next === 'wenkai');
-        familyBtn.title = next === 'wenkai' ? '字体：霞鹜文楷' : '字体：现代无衬线';
+        familyBtn.title = next === 'wenkai' ? '字体：霞鹜文楷' : '字体：思源黑体';
         try {
-          localStorage.setItem('sb-font-family', next);
+          localStorage.setItem('sb-font-family-v2', next);
         } catch (_) {}
       });
     }

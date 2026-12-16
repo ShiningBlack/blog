@@ -14,8 +14,8 @@
   --accent-soft: #e8f0fe;
   --emblem: #3c4043;
 
-  --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
-    "Microsoft YaHei", sans-serif;
+  --sans: "Plus Jakarta Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --serif: "LXGW WenKai Screen", "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB",
     "Microsoft YaHei", sans-serif;
   --mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -62,7 +62,7 @@ html[data-font-family="sans"] {
   html {
     background-color: var(--content-bg);
     color: var(--text);
-    font-family: var(--sans);
+    font-family: var(--reading-font-family);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -84,7 +84,7 @@ html[data-font-family="sans"] {
 }
 
 .font-serif-title {
-  font-family: var(--serif);
+  font-family: var(--reading-font-family);
 }
 
 /* Split Shell Layout (~30% Sidebar / ~70% Main) */
@@ -211,7 +211,7 @@ html:not(.dark) .astro-code span {
 .prose h2,
 .prose h3,
 .prose h4 {
-  font-family: var(--serif);
+  font-family: var(--reading-font-family);
   color: var(--heading);
   font-weight: 600;
   letter-spacing: -0.01em;

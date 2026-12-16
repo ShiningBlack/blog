@@ -5,10 +5,11 @@ export interface NavItem {
 
 export const SITE = {
   title: 'ShiningBlack',
-  subtitle: '代码、思考与技术折腾笔记',
-  description: 'ShiningBlack 的个人技术博客，记录工程实践、全栈开发、系统架构与日常随笔。',
+  subtitle: '00后，玄学爱好者，深度Vibe Coding',
+  description: 'ShiningBlack 的个人技术博客，记录断命笔记、学习笔记与日常随笔。',
   url: 'https://www.shiningblack.xyz',
   author: 'ShiningBlack',
+  avatar: '/avatar.jpg',
   email: '2282669851@qq.com',
   github: 'https://github.com/ShiningBlack',
   repo: 'ShiningBlack/blog',

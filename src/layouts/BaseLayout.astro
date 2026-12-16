@@ -43,7 +43,7 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
     />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalURL.toString()} />
@@ -81,11 +81,8 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
           const fontSize = localStorage.getItem('sb-font-size');
           if (fontSize) document.documentElement.dataset.fontSize = fontSize;
 
-          const fontFamily = localStorage.getItem('sb-font-family');
-          if (fontFamily === 'serif') {
-            localStorage.setItem('sb-font-family', 'wenkai');
-            document.documentElement.dataset.fontFamily = 'wenkai';
-          } else if (fontFamily) {
+          const fontFamily = localStorage.getItem('sb-font-family-v2');
+          if (fontFamily) {
             document.documentElement.dataset.fontFamily = fontFamily;
           }
         } catch (_) {}
