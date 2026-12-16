@@ -1,0 +1,52 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const friends = (await getCollection('friends')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout title={`友链 | ${SITE.title}`} description="志同道合的朋友们与优质站点">
+  <header class="pb-7 border-b border-[var(--line)]">
+    <h1 class="font-serif-title text-[clamp(26px,2vw,32px)] font-bold tracking-tight text-[var(--heading)]">
+      友链
+    </h1>
+    <p class="mt-2 text-sm text-[var(--muted)]">
+      海内存知己，天涯若比邻{friends.length > 0 ? `（共 ${friends.length} 位朋友）` : ''}
+    </p>
+  </header>
+
+  {
+    friends.length > 0 ? (
+      <ul class="mt-2 divide-y divide-[var(--line)]">
+        {friends.map((friend, idx) => (
+          <li class="py-5">
+            <div class="flex items-baseline justify-between gap-4">
+              <div class="flex items-center gap-2.5">
+                <span class={`facet-marker facet-${idx % 5}`} aria-hidden="true" />
+                <a
+                  href={friend.data.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-serif-title text-lg font-bold text-[var(--heading)] hover:text-[var(--link)] transition-colors"
+                >
+                  {friend.data.name}
+                </a>
+              </div>
+              <span class="shrink-0 text-xs text-[var(--muted)]">{friend.data.category}</span>
+            </div>
+            <p class="mt-1.5 text-sm text-[var(--muted)]">{friend.data.description}</p>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="py-8 text-sm text-[var(--muted)]">暂无友链，虚位以待。</p>
+    )
+  }
+
+  <div class="mt-6 border-l-2 border-[var(--link)] bg-[var(--field-bg)] px-5 py-4 text-xs leading-relaxed text-[var(--muted)]">
+    欢迎交换友链，可发送站点名称、简介与链接至
+    <a href={`mailto:${SITE.email}`} class="text-[var(--link)] hover:underline mx-1">{SITE.email}</a>
+    或在 <a href="/about" class="text-[var(--link)] hover:underline">关于页面</a> 留言。
+  </div>
+</BaseLayout>

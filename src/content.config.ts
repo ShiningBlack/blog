@@ -59,4 +59,19 @@ const pages = defineCollection({
   }),
 });
 
-export const collections = { blog, projects, pages };
+const friends = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './src/content/friends' }),
+  schema: z.object({
+    name: z.string(),
+    description: z.string(),
+    url: z.string(),
+    avatar: optionalString,
+    category: z.preprocess(
+      (val) => (val === '' || val === null || val === undefined ? '个人博主' : val),
+      z.string(),
+    ),
+    order: z.coerce.number().int().default(10),
+  }),
+});
+
+export const collections = { blog, projects, pages, friends };

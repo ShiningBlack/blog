@@ -2,121 +2,241 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #faf9f6;
-  --bg-muted: #f2f0ea;
-  --bg-card: #f5f4ef;
-  --text: #161614;
-  --text-muted: #4b4a45;
-  --text-subtle: #78766f;
-  --border: #e5e2d9;
-  --accent: #3f7889;
-  --accent-warm: #9a654a;
-  --accent-soft: #e3eff2;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
-    "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
-  --font-serif: Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong",
-    "PingFang SC", "Microsoft YaHei", serif;
+  --nav-bg: #f8f9fa;
+  --content-bg: #ffffff;
+  --field-bg: #f1f3f4;
+  --heading: #202124;
+  --text: #3c4043;
+  --muted: #5f6368;
+  --line: #e8eaed;
+  --link: #1a73e8;
+  --focus: #1557b0;
+  --accent-soft: #e8f0fe;
+  --emblem: #3c4043;
+
+  --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
+  --serif: "LXGW WenKai Screen", "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --reading-font-size: 17px;
+  --reading-font-family: var(--serif);
 }
 
 html.dark {
-  --bg: #141413;
-  --bg-muted: #1e1d1b;
-  --bg-card: #1a1917;
-  --text: #edece8;
-  --text-muted: #aba89e;
-  --text-subtle: #75726a;
-  --border: #2a2926;
-  --accent: #6ea8ba;
-  --accent-warm: #c78d6e;
-  --accent-soft: #1d3138;
+  --nav-bg: #1e1f20;
+  --content-bg: #131314;
+  --field-bg: #202124;
+  --heading: #e8eaed;
+  --text: #bdc1c6;
+  --muted: #9aa0a6;
+  --line: #303134;
+  --link: #8ab4f8;
+  --focus: #aecbfa;
+  --accent-soft: #1f2a3d;
+  --emblem: #bdc1c6;
+}
+
+html[data-font-size="sm"] {
+  --reading-font-size: 15.5px;
+}
+
+html[data-font-size="md"] {
+  --reading-font-size: 17px;
+}
+
+html[data-font-size="lg"] {
+  --reading-font-size: 19px;
+}
+
+html[data-font-family="wenkai"] {
+  --reading-font-family: var(--serif);
+}
+
+html[data-font-family="sans"] {
+  --reading-font-family: var(--sans);
 }
 
 @layer base {
   html {
-    background-color: var(--bg);
+    background-color: var(--content-bg);
     color: var(--text);
-    font-family: var(--font-sans);
+    font-family: var(--sans);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   body {
     min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    font-size: 16px;
+    background-color: var(--content-bg);
+    color: var(--text);
+    font-size: 15px;
     line-height: 1.75;
   }
 
   ::selection {
     background-color: var(--accent-soft);
-    color: var(--text);
+    color: var(--heading);
   }
 }
 
-.font-editorial {
-  font-family: var(--font-serif);
+.font-serif-title {
+  font-family: var(--serif);
+}
+
+/* Split Shell Layout (~30% Sidebar / ~70% Main) */
+.site-sidebar {
+  background-color: var(--nav-bg);
+  border-right: 1px solid var(--line);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+
+.site-main {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: margin-left 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1024px) {
+  .site-sidebar {
+    width: clamp(300px, 30%, 440px);
+  }
+
+  .site-main {
+    margin-left: clamp(300px, 30%, 440px);
+  }
+
+  body.sidebar-collapsed .site-sidebar {
+    transform: translateX(-100%);
+  }
+
+  body.sidebar-collapsed .site-main {
+    margin-left: 0;
+  }
+}
+
+.content-frame {
+  width: min(880px, calc(100% - 40px));
+  margin-left: auto;
+  margin-right: auto;
+}
+
+@media (min-width: 640px) {
+  .content-frame {
+    width: min(880px, calc(100% - 88px));
+  }
+}
+
+.content-frame--narrow {
+  width: min(760px, calc(100% - 40px));
+}
+
+@media (min-width: 640px) {
+  .content-frame--narrow {
+    width: min(760px, calc(100% - 88px));
+  }
+}
+
+/* Warm Literary Jewel-Tone Faceted Diamond Markers */
+.facet-marker {
+  display: inline-block;
+  width: 0.58rem;
+  height: 0.58rem;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+  border-radius: 1px;
+}
+
+.facet-0 {
+  background: conic-gradient(from 45deg, #4285f4, #1a73e8, #8ab4f8, #174ea6);
+}
+.facet-1 {
+  background: conic-gradient(from 45deg, #ea4335, #d93025, #f28b82, #b31412);
+}
+.facet-2 {
+  background: conic-gradient(from 45deg, #fbbc04, #f29900, #fdd663, #e37400);
+}
+.facet-3 {
+  background: conic-gradient(from 45deg, #34a853, #1e8e3e, #81c995, #137333);
+}
+.facet-4 {
+  background: conic-gradient(from 45deg, #669df6, #4285f4, #aecbfa, #1a73e8);
+}
+
+/* Top-right subtle Google concentric quarter-arc motif */
+.facet-corner {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 140px;
+  height: 140px;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0.75;
+}
+
+html.dark .facet-corner {
+  opacity: 0.55;
 }
 
 /* Shiki dual-theme support */
 html.dark .astro-code,
 html.dark .astro-code span {
   color: var(--shiki-dark) !important;
-  background-color: var(--shiki-dark-bg) !important;
+  background-color: transparent !important;
 }
 
-/* Editorial magazine-style prose typography */
+html:not(.dark) .astro-code,
+html:not(.dark) .astro-code span {
+  background-color: transparent !important;
+}
+
+/* Editorial Prose Typography */
 .prose {
-  font-family: var(--font-serif);
-  color: var(--text);
-  font-size: 1.15rem;
+  font-family: var(--reading-font-family);
+  font-size: var(--reading-font-size);
   line-height: 1.9;
-}
-
-@media (min-width: 640px) {
-  .prose {
-    font-size: 1.2rem;
-  }
+  color: var(--text);
 }
 
 .prose > * + * {
-  margin-top: 1.5rem;
+  margin-top: 1.4rem;
 }
 
 .prose h1,
 .prose h2,
 .prose h3,
 .prose h4 {
-  font-family: var(--font-sans);
-  color: var(--text);
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  font-family: var(--serif);
+  color: var(--heading);
+  font-weight: 600;
+  letter-spacing: -0.01em;
   scroll-margin-top: 4.5rem;
 }
 
-.prose h1 {
-  font-size: 2rem;
-  line-height: 1.25;
-}
-
 .prose h2 {
-  font-size: 1.55rem;
-  line-height: 1.3;
-  margin-top: 3rem;
-  margin-bottom: 0.9rem;
+  font-size: 1.48rem;
+  line-height: 1.4;
+  margin-top: 2.8rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--line);
 }
 
 .prose h3 {
-  font-size: 1.25rem;
-  line-height: 1.4;
-  margin-top: 2.25rem;
+  font-size: 1.22rem;
+  line-height: 1.45;
+  margin-top: 2.1rem;
   margin-bottom: 0.6rem;
 }
 
 .prose h4 {
-  font-size: 1.1rem;
-  margin-top: 1.75rem;
+  font-size: 1.06rem;
+  margin-top: 1.6rem;
 }
 
 .prose p {
@@ -125,26 +245,20 @@ html.dark .astro-code span {
 
 .prose strong {
   font-weight: 700;
-  color: var(--text);
-}
-
-.prose em {
-  font-style: italic;
+  color: var(--heading);
 }
 
 .prose a {
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--link);
   text-decoration: underline;
-  text-decoration-color: var(--accent);
+  text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
   text-underline-offset: 4px;
-  text-decoration-thickness: 2px;
   transition: color 0.15s ease, text-decoration-color 0.15s ease;
 }
 
 .prose a:hover {
-  color: var(--accent-warm);
-  text-decoration-color: var(--accent-warm);
+  color: var(--focus);
+  text-decoration-color: var(--focus);
 }
 
 .prose ul,
@@ -161,48 +275,49 @@ html.dark .astro-code span {
 }
 
 .prose li + li {
-  margin-top: 0.5rem;
+  margin-top: 0.45rem;
 }
 
 .prose blockquote {
-  border-left: 3px solid var(--accent-warm);
-  background-color: var(--bg-muted);
-  padding: 0.9rem 1.25rem;
-  border-radius: 0 0.5rem 0.5rem 0;
-  color: var(--text-muted);
-  font-size: 1.08rem;
+  border-left: 3px solid var(--link);
+  background-color: var(--field-bg);
+  padding: 0.85rem 1.2rem;
+  color: var(--muted);
+  font-size: 0.96em;
 }
 
 .prose blockquote p {
-  color: var(--text-muted);
+  color: var(--muted);
   margin: 0;
 }
 
 .prose :not(pre) > code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  font-size: 0.84em;
-  background-color: var(--bg-muted);
-  color: var(--accent-warm);
-  border-radius: 0.3rem;
-  padding: 0.14rem 0.4rem;
+  font-family: var(--mono);
+  font-size: 0.86em;
+  background-color: var(--field-bg);
+  border: 1px solid var(--line);
+  color: var(--link);
+  border-radius: 3px;
+  padding: 0.1rem 0.38rem;
 }
 
 .prose pre {
   position: relative;
   overflow-x: auto;
-  border-radius: 0.625rem;
-  background-color: var(--bg-muted);
-  border: 1px solid var(--border);
-  padding: 1.15rem 1.35rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  font-size: 0.9rem;
-  line-height: 1.65;
+  background-color: var(--field-bg) !important;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1.15rem 1.3rem;
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  line-height: 1.7;
 }
 
 .prose img {
-  border-radius: 0.75rem;
-  background-color: var(--bg-muted);
-  margin: 2rem auto;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background-color: var(--field-bg);
+  margin: 1.8rem auto;
   max-width: 100%;
   height: auto;
 }
@@ -210,50 +325,50 @@ html.dark .astro-code span {
 .prose table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--font-sans);
-  font-size: 0.96rem;
+  font-family: var(--sans);
+  font-size: 0.92rem;
   display: block;
   overflow-x: auto;
 }
 
 .prose th,
 .prose td {
-  border-bottom: 1px solid var(--border);
-  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid var(--line);
+  padding: 0.65rem 0.85rem;
   text-align: left;
 }
 
 .prose th {
   font-weight: 700;
-  color: var(--text);
+  color: var(--heading);
+  background-color: var(--field-bg);
   border-bottom-width: 2px;
 }
 
 .prose td {
-  color: var(--text-muted);
+  color: var(--text);
 }
 
 .prose hr {
   border: 0;
-  border-top: 1px solid var(--border);
-  margin: 2.75rem 0;
+  border-top: 1px solid var(--line);
+  margin: 2.5rem 0;
 }
 
-/* Code copy button */
 .code-copy-btn {
   position: absolute;
-  top: 0.65rem;
-  right: 0.65rem;
-  padding: 0.22rem 0.55rem;
-  font-family: var(--font-sans);
-  font-size: 0.75rem;
-  border-radius: 0.35rem;
-  border: 1px solid var(--border);
-  background-color: var(--bg);
-  color: var(--text-muted);
+  top: 0.6rem;
+  right: 0.6rem;
+  padding: 0.2rem 0.5rem;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background-color: var(--content-bg);
+  color: var(--muted);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.15s ease, color 0.15s ease;
+  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .prose pre:hover .code-copy-btn,
@@ -262,6 +377,8 @@ html.dark .astro-code span {
   opacity: 1;
 }
 
-.code-copy-btn:hover {
-  color: var(--text);
+.code-copy-btn:hover,
+.code-copy-btn.copied {
+  color: var(--link);
+  border-color: var(--link);
 }

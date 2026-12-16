@@ -4,26 +4,12 @@ import { SITE } from '../config/site';
 const year = new Date().getFullYear();
 ---
 
-<footer class="mx-auto mt-auto w-full max-w-[44rem] px-5 pb-12 pt-8 sm:px-7">
-  <div
-    class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-[var(--border)] pt-6 text-sm text-[var(--text-subtle)]"
-  >
+<footer class="mt-auto pt-12 pb-8">
+  <div class="content-frame flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-[var(--line)] pt-5 text-xs text-[var(--muted)]">
     <p>© {year} {SITE.author}</p>
-    <div class="flex items-center gap-5">
-      <a
-        href={SITE.github}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="hover:text-[var(--accent)] transition-colors"
-      >
-        GitHub
-      </a>
-      <a href="/rss.xml" class="hover:text-[var(--accent)] transition-colors">
-        RSS
-      </a>
-      <a href="/admin/" class="hover:text-[var(--accent-warm)] transition-colors">
-        写文章
-      </a>
+    <div class="flex items-center gap-4">
+      <a href="/rss.xml" class="hover:text-[var(--link)] transition-colors">RSS</a>
+      <a href="/admin/" class="hover:text-[var(--link)] transition-colors">写作后台</a>
     </div>
   </div>
 </footer>

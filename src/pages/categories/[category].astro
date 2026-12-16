@@ -1,0 +1,37 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import { SITE } from '../../config/site';
+import { collectCategories, isPublished, sortPosts } from '../../utils/blog';
+
+export async function getStaticPaths() {
+  const posts = sortPosts(await getCollection('blog', isPublished));
+  const categories = collectCategories(posts);
+  return categories.map(({ category }) => ({
+    params: { category },
+    props: {
+      category,
+      posts: posts.filter((post) => (post.data.category || '技术笔记') === category),
+    },
+  }));
+}
+
+const { category, posts } = Astro.props;
+---
+
+<BaseLayout title={`${category} | ${SITE.title}`} description={`分类「${category}」下的所有文章`}>
+  <header class="pb-7 border-b border-[var(--line)]">
+    <a href="/categories" class="text-xs text-[var(--muted)] hover:text-[var(--link)] transition-colors">
+      ← 全部分类
+    </a>
+    <h1 class="font-serif-title mt-3 text-[clamp(26px,2vw,32px)] font-bold tracking-tight text-[var(--heading)]">
+      {category}
+    </h1>
+    <p class="mt-2 text-sm text-[var(--muted)]">{posts.length} 篇文章</p>
+  </header>
+
+  <div class="mt-4">
+    {posts.map((post, idx) => <PostCard post={post} index={idx} />)}
+  </div>
+</BaseLayout>

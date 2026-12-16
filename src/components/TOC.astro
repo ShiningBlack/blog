@@ -1,5 +1,6 @@
 ---
 import type { MarkdownHeading } from 'astro';
+import { ChevronLeft, ChevronRight } from 'lucide-astro';
 
 interface Props {
   headings: MarkdownHeading[];
@@ -11,30 +12,74 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 
 {
   tocHeadings.length > 0 && (
-    <aside class="hidden xl:block fixed top-32 left-[calc(50%+24.5rem)] w-52">
-      <nav aria-label="文章目录" class="max-h-[calc(100vh-10rem)] overflow-y-auto text-[0.82rem]">
-        <p class="mb-3 font-semibold text-[var(--text-subtle)]">目录</p>
-        <ul class="space-y-2 border-l-2 border-[var(--border)] pl-3.5">
-          {tocHeadings.map((heading) => (
-            <li class={heading.depth === 3 ? 'pl-3' : ''}>
+    <div id="toc-rail-root" class="hidden xl:flex fixed right-4 top-1/2 -translate-y-1/2 z-30 items-center gap-2">
+      <!-- Expanded TOC Panel -->
+      <nav
+        id="toc-panel"
+        aria-label="文章目录"
+        class="hidden w-60 max-h-[65vh] overflow-y-auto border border-[var(--line)] bg-[var(--content-bg)] p-4 text-xs shadow-sm"
+      >
+        <div class="mb-2.5 font-serif-title text-sm font-bold text-[var(--heading)]">目录</div>
+        <ul class="space-y-1.5 border-l border-[var(--line)] pl-3">
+          {tocHeadings.map((h) => (
+            <li class={h.depth === 3 ? 'pl-3' : ''}>
               <a
-                href={`#${heading.slug}`}
-                class="toc-link block truncate text-[var(--text-subtle)] transition hover:text-[var(--accent)]"
-                data-slug={heading.slug}
+                href={`#${h.slug}`}
+                data-slug={h.slug}
+                class="toc-link block truncate py-0.5 text-[var(--muted)] transition-colors hover:text-[var(--link)]"
               >
-                {heading.text}
+                {h.text}
               </a>
             </li>
           ))}
         </ul>
       </nav>
-    </aside>
+
+      <!-- Minimalist Tick-Mark Rail Trigger -->
+      <button
+        type="button"
+        id="toc-rail-toggle"
+        aria-label="展开或收起目录"
+        aria-expanded="false"
+        title="文章目录"
+        class="group flex items-center gap-1.5 py-2 pl-2 pr-1 text-[var(--muted)] transition-colors hover:text-[var(--link)] cursor-pointer"
+      >
+        <ChevronLeft id="toc-chevron-left" class="h-3.5 w-3.5" />
+        <ChevronRight id="toc-chevron-right" class="h-3.5 w-3.5 hidden" />
+        <span class="flex flex-col items-end gap-1.5">
+          {tocHeadings.slice(0, 12).map((h) => (
+            <span
+              data-tick-slug={h.slug}
+              class={`toc-tick block h-[2px] rounded-full bg-current transition-all ${
+                h.depth === 2 ? 'w-4 opacity-70' : 'w-2.5 opacity-45'
+              }`}
+            />
+          ))}
+        </span>
+      </button>
+    </div>
   )
 }
 
 <script is:inline>
   (function () {
+    const toggle = document.getElementById('toc-rail-toggle');
+    const panel = document.getElementById('toc-panel');
+    const chevLeft = document.getElementById('toc-chevron-left');
+    const chevRight = document.getElementById('toc-chevron-right');
+    if (toggle && panel) {
+      toggle.addEventListener('click', () => {
+        const isHidden = panel.classList.toggle('hidden');
+        toggle.setAttribute('aria-expanded', String(!isHidden));
+        if (chevLeft && chevRight) {
+          chevLeft.classList.toggle('hidden', !isHidden);
+          chevRight.classList.toggle('hidden', isHidden);
+        }
+      });
+    }
+
     const links = Array.from(document.querySelectorAll('.toc-link'));
+    const ticks = Array.from(document.querySelectorAll('.toc-tick'));
     if (links.length === 0) return;
 
     const targets = links
@@ -51,12 +96,17 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
         for (const entry of entries) {
           if (entry.isIntersecting) {
             const id = entry.target.id;
-            for (const link of links) {
+            links.forEach((link) => {
               const active = link.getAttribute('data-slug') === id;
-              link.classList.toggle('text-[var(--accent)]', active);
+              link.classList.toggle('text-[var(--link)]', active);
               link.classList.toggle('font-semibold', active);
-              link.classList.toggle('text-[var(--text-subtle)]', !active);
-            }
+              link.classList.toggle('text-[var(--muted)]', !active);
+            });
+            ticks.forEach((tick) => {
+              const active = tick.getAttribute('data-tick-slug') === id;
+              tick.classList.toggle('text-[var(--link)]', active);
+              tick.classList.toggle('opacity-100', active);
+            });
           }
         }
       },

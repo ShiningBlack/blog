@@ -1,0 +1,39 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { collectCategories, isPublished } from '../../utils/blog';
+
+const posts = await getCollection('blog', isPublished);
+const categories = collectCategories(posts);
+---
+
+<BaseLayout title={`分类 | ${SITE.title}`} description="按分类浏览所有文章">
+  <header class="pb-7 border-b border-[var(--line)]">
+    <h1 class="font-serif-title text-[clamp(26px,2vw,32px)] font-bold tracking-tight text-[var(--heading)]">
+      分类
+    </h1>
+    <p class="mt-2 text-sm text-[var(--muted)]">共 {categories.length} 个分类</p>
+  </header>
+
+  <ul class="mt-4 divide-y divide-[var(--line)]">
+    {
+      categories.map(({ category, count }, idx) => (
+        <li class="py-4">
+          <a
+            href={`/categories/${encodeURIComponent(category)}/`}
+            class="group flex items-center justify-between gap-4"
+          >
+            <div class="flex items-center gap-3">
+              <span class={`facet-marker facet-${idx % 5}`} aria-hidden="true" />
+              <span class="font-serif-title text-lg font-bold text-[var(--heading)] group-hover:text-[var(--link)] transition-colors">
+                {category}
+              </span>
+            </div>
+            <span class="font-mono text-xs text-[var(--muted)]">{count} 篇 →</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</BaseLayout>

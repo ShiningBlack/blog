@@ -56,6 +56,23 @@ collections:
       - { label: "首页精选", name: "featured", widget: "boolean", default: true, required: false }
       - { label: "排序权重 (越小越靠前)", name: "order", widget: "number", value_type: "int", default: 10, required: false }
 
+  - name: "friends"
+    label: "友情链接"
+    label_singular: "友链"
+    folder: "src/content/friends"
+    create: true
+    extension: "json"
+    format: "json"
+    slug: "{{slug}}"
+    summary: "{{name}}"
+    fields:
+      - { label: "站点名称", name: "name", widget: "string", required: true }
+      - { label: "一句话简介", name: "description", widget: "text", required: true }
+      - { label: "站点地址", name: "url", widget: "string", required: true }
+      - { label: "头像链接", name: "avatar", widget: "string", required: false }
+      - { label: "分类", name: "category", widget: "select", options: ["个人博主", "技术社区", "工具资源"], default: "个人博主", required: false }
+      - { label: "排序权重 (越小越靠前)", name: "order", widget: "number", value_type: "int", default: 10, required: false }
+
   - name: "pages"
     label: "独立页面"
     files:

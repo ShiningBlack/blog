@@ -12,10 +12,17 @@ const Content = rendered?.Content;
 <BaseLayout
   title={`${aboutEntry?.data.title ?? '关于我'} | ${SITE.title}`}
   description={aboutEntry?.data.description ?? SITE.description}
+  narrow={true}
 >
-  <article class="prose max-w-none">
-    <h1>{aboutEntry?.data.title ?? '关于我'}</h1>
-    {Content ? <Content /> : <p>内容加载中，请在后台编辑 About 页面。</p>}
+  <article>
+    <header class="pb-7 border-b border-[var(--line)]">
+      <h1 class="font-serif-title text-[clamp(26px,2.1vw,34px)] font-bold tracking-tight text-[var(--heading)]">
+        {aboutEntry?.data.title ?? '关于我'}
+      </h1>
+    </header>
+    <div class="prose mt-8 max-w-none">
+      {Content ? <Content /> : <p>内容加载中，请在后台编辑 About 页面。</p>}
+    </div>
   </article>
 
   <Comments />

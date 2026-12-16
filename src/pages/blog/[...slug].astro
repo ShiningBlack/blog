@@ -4,7 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import TOC from '../../components/TOC.astro';
 import Comments from '../../components/Comments.astro';
 import { SITE } from '../../config/site';
-import { formatDate, getReadingStats, isPublished, sortPosts } from '../../utils/blog';
+import { formatDotDate, getReadingStats, isPublished, sortPosts } from '../../utils/blog';
 
 export async function getStaticPaths() {
   const posts = sortPosts(await getCollection('blog', isPublished));
@@ -22,33 +22,40 @@ const { post, prevPost, nextPost } = Astro.props;
 const { Content, headings } = await render(post);
 const stats = getReadingStats(post.body);
 const { title, description, pubDate, updatedDate, category, tags = [], cover } = post.data;
+const permalink = new URL(`/blog/${post.id}/`, SITE.url).toString();
 ---
 
-<BaseLayout title={`${title} | ${SITE.title}`} description={description} image={cover} type="article">
+<BaseLayout title={`${title} | ${SITE.title}`} description={description} image={cover} type="article" narrow={true}>
   <article data-pagefind-body>
-    <header class="mb-10 pb-8 border-b border-[var(--border)]">
-      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-[var(--text-subtle)]">
+    <header class="pb-8 border-b border-[var(--line)]">
+      <!-- Eyebrow -->
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)]">
+        <span class="facet-marker facet-0" aria-hidden="true" />
+        <a href={`/categories/${encodeURIComponent(category)}/`} class="hover:text-[var(--link)] transition-colors">
+          {category}
+        </a>
+        <span>·</span>
         <time datetime={pubDate.toISOString()} class="font-mono tabular-nums">
-          {formatDate(pubDate)}
+          {formatDotDate(pubDate)}
         </time>
-        {updatedDate && <span class="font-mono">· 更新于 {formatDate(updatedDate)}</span>}
         <span>·</span>
-        <span class="font-medium text-[var(--accent-warm)]">{category}</span>
+        <span>约 {stats.minutes} 分钟阅读</span>
         <span>·</span>
-        <span>约 {stats.words} 字，{stats.minutes} 分钟</span>
+        <span>{stats.words} 字</span>
       </div>
 
-      <h1 class="mt-3 text-3xl sm:text-[2.25rem] font-extrabold tracking-tight text-[var(--text)] leading-tight">
+      <!-- Large Serif Title -->
+      <h1 class="font-serif-title mt-3 text-[clamp(26px,2.1vw,34px)] font-bold leading-[1.45] text-[var(--heading)]">
         {title}
       </h1>
 
       {
         tags.length > 0 && (
-          <div class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <div class="mt-4 flex flex-wrap gap-x-3.5 gap-y-1 text-xs">
             {tags.map((tag) => (
               <a
                 href={`/tags/${encodeURIComponent(tag)}/`}
-                class="font-medium text-[var(--accent)] hover:text-[var(--accent-warm)] hover:underline underline-offset-4 decoration-2 transition-colors"
+                class="text-[var(--muted)] hover:text-[var(--link)] transition-colors"
               >
                 #{tag}
               </a>
@@ -62,14 +69,43 @@ const { title, description, pubDate, updatedDate, category, tags = [], cover } =
           <img
             src={cover}
             alt={title}
-            class="mt-8 max-h-[26rem] w-full rounded-xl bg-[var(--bg-muted)] object-cover"
+            class="mt-7 aspect-video w-full rounded border border-[var(--line)] bg-[var(--field-bg)] object-cover"
           />
         )
       }
     </header>
 
-    <div class="prose">
+    <div class="prose mt-9">
       <Content />
+    </div>
+
+    {
+      updatedDate && (
+        <p class="mt-10 font-mono text-xs text-[var(--muted)]">
+          最后更新于 {formatDotDate(updatedDate)}
+        </p>
+      )
+    }
+
+    <!-- Left-Bordered Metadata / Copyright Box -->
+    <div class="mt-8 border-l-2 border-[var(--link)] bg-[var(--field-bg)] px-5 py-4 text-xs leading-relaxed text-[var(--muted)]">
+      <p>
+        <strong class="text-[var(--heading)]">本文链接：</strong>
+        <span class="break-all">{permalink}</span>
+      </p>
+      <p class="mt-1">
+        <strong class="text-[var(--heading)]">版权声明：</strong>
+        本作品采用
+        <a
+          href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-[var(--link)] hover:underline"
+        >
+          CC BY-NC-SA 4.0
+        </a>
+        许可协议进行许可，转载请注明出处。
+      </p>
     </div>
   </article>
 
@@ -79,12 +115,12 @@ const { title, description, pubDate, updatedDate, category, tags = [], cover } =
     (prevPost || nextPost) && (
       <nav
         aria-label="上下篇导航"
-        class="mt-16 flex flex-col sm:flex-row justify-between gap-4 border-t border-[var(--border)] pt-8 text-base"
+        class="mt-12 flex flex-col sm:flex-row justify-between gap-4 border-t border-[var(--line)] pt-7 text-sm"
       >
         {prevPost ? (
           <a
             href={`/blog/${prevPost.id}/`}
-            class="font-medium text-[var(--accent)] hover:text-[var(--accent-warm)] hover:underline underline-offset-4 decoration-2 transition-colors"
+            class="text-[var(--link)] hover:text-[var(--focus)] transition-colors"
           >
             ← {prevPost.data.title}
           </a>
@@ -95,7 +131,7 @@ const { title, description, pubDate, updatedDate, category, tags = [], cover } =
         {nextPost && (
           <a
             href={`/blog/${nextPost.id}/`}
-            class="text-right font-medium text-[var(--accent)] hover:text-[var(--accent-warm)] hover:underline underline-offset-4 decoration-2 transition-colors"
+            class="text-right text-[var(--link)] hover:text-[var(--focus)] transition-colors"
           >
             {nextPost.data.title} →
           </a>

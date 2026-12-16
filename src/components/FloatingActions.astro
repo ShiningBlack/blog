@@ -1,0 +1,70 @@
+---
+---
+
+<div
+  class="fixed bottom-6 right-5 z-30 flex flex-col items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--content-bg)]/95 p-1.5 shadow-md backdrop-blur-sm"
+  aria-label="快捷跳转"
+>
+  <button
+    type="button"
+    id="jump-top-btn"
+    aria-label="回到顶部"
+    title="回到顶部"
+    class="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--link)] cursor-pointer"
+  >
+    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M11 19V7.825l-4.9 4.9q-.3.3-.7.288t-.7-.313q-.275-.3-.288-.7t.288-.7l6.6-6.6q.3-.3.7-.3t.7.3l6.6 6.6q.275.275.275.688t-.275.712q-.3.3-.712.3t-.713-.3L13 7.825V19q0 .425-.288.713T12 20t-.712-.288T11 19" />
+    </svg>
+  </button>
+
+  <button
+    type="button"
+    id="jump-bottom-btn"
+    aria-label="直达底部"
+    title="直达底部"
+    class="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--link)] cursor-pointer"
+  >
+    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M11 5v11.175l-4.9-4.9q-.3-.3-.7-.288t-.7.313q-.275.3-.288.7t.288.7l6.6 6.6q.3.3.7.3t.7-.3l6.6-6.6q.275-.275.275-.687t-.275-.713q-.3-.3-.712-.3t-.713.3L13 16.175V5q0-.425-.288-.712T12 4t-.712.288T11 5" />
+    </svg>
+  </button>
+
+  <button
+    type="button"
+    id="jump-comments-btn"
+    aria-label="跳转到评论区"
+    title="跳转到评论区"
+    class="hidden h-9 w-9 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--link)] cursor-pointer"
+  >
+    <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M4 18q-.825 0-1.412-.587T2 16V4q0-.825.588-1.412T4 2h16q.825 0 1.413.588T22 4v15.575q0 .675-.612.938T20.3 20.3L18 18z" />
+    </svg>
+  </button>
+</div>
+
+<script is:inline>
+  (function () {
+    const topBtn = document.getElementById('jump-top-btn');
+    const bottomBtn = document.getElementById('jump-bottom-btn');
+    const commentsBtn = document.getElementById('jump-comments-btn');
+    const commentsSection = document.getElementById('comments-section');
+
+    if (topBtn) {
+      topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    }
+
+    if (bottomBtn) {
+      bottomBtn.addEventListener('click', () => {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+      });
+    }
+
+    if (commentsBtn && commentsSection) {
+      commentsBtn.classList.remove('hidden');
+      commentsBtn.classList.add('inline-flex');
+      commentsBtn.addEventListener('click', () => {
+        commentsSection.scrollIntoView({ behavior: 'smooth' });
+      });
+    }
+  })();
+</script>

@@ -1,9 +1,11 @@
 ---
 import '../styles/global.css';
 import { SITE } from '../config/site';
-import Header from '../components/Header.astro';
+import Sidebar from '../components/Sidebar.astro';
+import UtilityBar from '../components/UtilityBar.astro';
 import Footer from '../components/Footer.astro';
 import SearchModal from '../components/SearchModal.astro';
+import FloatingActions from '../components/FloatingActions.astro';
 
 interface Props {
   title?: string;
@@ -11,6 +13,7 @@ interface Props {
   image?: string;
   type?: 'website' | 'article';
   noindex?: boolean;
+  narrow?: boolean;
 }
 
 const {
@@ -19,6 +22,7 @@ const {
   image,
   type = 'website',
   noindex = false,
+  narrow = false,
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? SITE.url);
@@ -26,10 +30,21 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-font-size="md" data-font-family="wenkai">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalURL.toString()} />
     <link
@@ -55,27 +70,54 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
     <script is:inline>
       (function () {
         try {
-          const saved = localStorage.getItem('theme');
+          const savedTheme = localStorage.getItem('theme');
           const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (saved === 'dark' || (!saved && prefersDark)) {
+          if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
             document.documentElement.classList.add('dark');
           } else {
             document.documentElement.classList.remove('dark');
+          }
+
+          const fontSize = localStorage.getItem('sb-font-size');
+          if (fontSize) document.documentElement.dataset.fontSize = fontSize;
+
+          const fontFamily = localStorage.getItem('sb-font-family');
+          if (fontFamily === 'serif') {
+            localStorage.setItem('sb-font-family', 'wenkai');
+            document.documentElement.dataset.fontFamily = 'wenkai';
+          } else if (fontFamily) {
+            document.documentElement.dataset.fontFamily = fontFamily;
           }
         } catch (_) {}
       })();
     </script>
   </head>
   <body>
-    <Header />
-    <main class="mx-auto w-full max-w-[44rem] flex-1 px-5 py-10 sm:px-7 sm:py-14">
-      <slot />
-    </main>
-    <Footer />
+    <Sidebar />
+
+    <div class="site-main">
+      <UtilityBar />
+
+      <main class={`content-frame pt-6 pb-8 sm:pt-10 ${narrow ? 'content-frame--narrow' : ''}`}>
+        <slot />
+      </main>
+
+      <Footer />
+    </div>
+
     <SearchModal />
+    <FloatingActions />
 
     <script is:inline>
       (function () {
+        try {
+          if (localStorage.getItem('sb-sidebar-collapsed') === '1') {
+            document.body.classList.add('sidebar-collapsed');
+            const expandBtn = document.getElementById('sidebar-expand-btn');
+            if (expandBtn) expandBtn.classList.add('lg:inline-flex');
+          }
+        } catch (_) {}
+
         const blocks = document.querySelectorAll('.prose pre');
         blocks.forEach((pre) => {
           if (pre.querySelector('.code-copy-btn')) return;

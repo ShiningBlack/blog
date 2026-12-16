@@ -1,3 +1,8 @@
+export interface NavItem {
+  label: string;
+  href: string;
+}
+
 export const SITE = {
   title: 'ShiningBlack',
   subtitle: '代码、思考与技术折腾笔记',
@@ -10,10 +15,12 @@ export const SITE = {
   nav: [
     { label: '首页', href: '/' },
     { label: '归档', href: '/archives' },
+    { label: '分类', href: '/categories' },
     { label: '标签', href: '/tags' },
     { label: '项目', href: '/projects' },
+    { label: '友链', href: '/friends' },
     { label: '关于', href: '/about' },
-  ],
+  ] as NavItem[],
   giscus: {
     repo: 'ShiningBlack/blog' as `${string}/${string}`,
     repoId: import.meta.env.PUBLIC_GISCUS_REPO_ID || 'R_kgDOV6-ywg',
