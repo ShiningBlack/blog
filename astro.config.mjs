@@ -6,6 +6,10 @@ export default defineConfig({
   site: 'https://www.shiningblack.xyz',
   output: 'static',
   trailingSlash: 'ignore',
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: 'hover',
+  },
   integrations: [
     sitemap({
       filter: (page) => !page.includes('/admin'),

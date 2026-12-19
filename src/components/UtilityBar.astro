@@ -93,35 +93,43 @@ const categories = collectCategories(posts);
   </button>
 </div>
 
-<script is:inline>
-  (function () {
+<script>
+  document.addEventListener('click', (e) => {
     const catRoot = document.getElementById('cat-menu-root');
     const catBtn = document.getElementById('cat-menu-btn');
     const catPanel = document.getElementById('cat-menu-panel');
+    if (catRoot && catBtn && catPanel && !catRoot.contains(e.target as Node)) {
+      catPanel.classList.add('hidden');
+      catBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
 
-    if (catRoot && catBtn && catPanel) {
+  document.addEventListener('astro:page-load', () => {
+    const catBtn = document.getElementById('cat-menu-btn');
+    const catPanel = document.getElementById('cat-menu-panel');
+
+    if (catBtn && catPanel) {
       catBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const open = catPanel.classList.toggle('hidden');
         catBtn.setAttribute('aria-expanded', String(!open));
       });
-      document.addEventListener('click', (e) => {
-        if (!catRoot.contains(e.target)) {
-          catPanel.classList.add('hidden');
-          catBtn.setAttribute('aria-expanded', 'false');
-        }
-      });
     }
 
     const sizeBtn = document.getElementById('font-size-btn');
-    const sizes = ['md', 'lg', 'sm'];
-    const sizeLabels = { md: '字号：标准', lg: '字号：偏大', sm: '字号：偏小' };
+    const sizes = ['md', 'lg', 'sm'] as const;
+    const sizeLabels: Record<string, string> = {
+      md: '字号：标准',
+      lg: '字号：偏大',
+      sm: '字号：偏小',
+    };
     if (sizeBtn) {
       const initSize = document.documentElement.dataset.fontSize || 'md';
       sizeBtn.title = sizeLabels[initSize] || '切换字号';
       sizeBtn.addEventListener('click', () => {
         const current = document.documentElement.dataset.fontSize || 'md';
-        const next = sizes[(sizes.indexOf(current) + 1) % sizes.length];
+        const idx = sizes.indexOf(current as (typeof sizes)[number]);
+        const next = sizes[(idx + 1) % sizes.length];
         document.documentElement.dataset.fontSize = next;
         sizeBtn.title = sizeLabels[next] || '切换字号';
         try {
@@ -158,5 +166,5 @@ const categories = collectCategories(posts);
         window.dispatchEvent(new CustomEvent('theme-change', { detail: { theme: nextTheme } }));
       });
     }
-  })();
+  });
 </script>

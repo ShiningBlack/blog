@@ -69,6 +69,8 @@ const permalink = new URL(`/blog/${post.id}/`, SITE.url).toString();
           <img
             src={cover}
             alt={title}
+            fetchpriority="high"
+            decoding="async"
             class="mt-7 aspect-video w-full rounded border border-[var(--line)] bg-[var(--field-bg)] object-cover"
           />
         )

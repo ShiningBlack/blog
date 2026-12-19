@@ -31,64 +31,92 @@ import { Search, X } from 'lucide-astro';
   </div>
 </dialog>
 
-<script is:inline>
-  (function () {
-    const dialog = document.getElementById('search-dialog');
-    const input = document.getElementById('search-input');
+<script>
+  interface PagefindResultItem {
+    data: () => Promise<{ url: string; excerpt?: string; meta?: { title?: string } }>;
+  }
+
+  interface PagefindModule {
+    init: () => Promise<void>;
+    debouncedSearch: (
+      query: string,
+      options: Record<string, unknown>,
+      debounceMs: number,
+    ) => Promise<{ results?: PagefindResultItem[] } | null>;
+  }
+
+  let pagefindPromise: Promise<PagefindModule | null> | null = null;
+
+  function loadPagefind(): Promise<PagefindModule | null> {
+    if (!pagefindPromise) {
+      const pagefindUrl = '/pagefind/pagefind.js';
+      pagefindPromise = import(/* @vite-ignore */ pagefindUrl)
+        .then(async (pf: PagefindModule) => {
+          await pf.init();
+          return pf;
+        })
+        .catch(() => null);
+    }
+    return pagefindPromise;
+  }
+
+  function escapeHtml(str: unknown): string {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      const dialog = document.getElementById('search-dialog') as HTMLDialogElement | null;
+      const input = document.getElementById('search-input') as HTMLInputElement | null;
+      if (!dialog) return;
+      if (dialog.open) {
+        dialog.close();
+      } else {
+        dialog.showModal();
+        input?.focus();
+        loadPagefind();
+      }
+    }
+  });
+
+  document.addEventListener('astro:before-swap', () => {
+    const dialog = document.getElementById('search-dialog') as HTMLDialogElement | null;
+    if (dialog?.open) dialog.close();
+  });
+
+  document.addEventListener('astro:page-load', () => {
+    const dialog = document.getElementById('search-dialog') as HTMLDialogElement | null;
+    const input = document.getElementById('search-input') as HTMLInputElement | null;
     const resultsEl = document.getElementById('search-results');
     const closeBtn = document.getElementById('search-close');
     const openBtns = Array.from(document.querySelectorAll('[data-search-open]'));
     if (!dialog || !input || !resultsEl) return;
 
-    let pagefindPromise = null;
-
-    function loadPagefind() {
-      if (!pagefindPromise) {
-        pagefindPromise = import(/* @vite-ignore */ '/pagefind/pagefind.js')
-          .then(async (pf) => {
-            await pf.init();
-            return pf;
-          })
-          .catch(() => null);
-      }
-      return pagefindPromise;
-    }
-
     function openSearch() {
-      if (!dialog.open) {
+      if (dialog && !dialog.open) {
         dialog.showModal();
-        input.focus();
+        input?.focus();
         loadPagefind();
       }
     }
 
     function closeSearch() {
-      if (dialog.open) dialog.close();
+      if (dialog?.open) dialog.close();
     }
 
     openBtns.forEach((btn) => btn.addEventListener('click', openSearch));
     if (closeBtn) closeBtn.addEventListener('click', closeSearch);
 
-    dialog.addEventListener('click', function (e) {
+    dialog.addEventListener('click', (e) => {
       if (e.target === dialog) closeSearch();
     });
 
-    document.addEventListener('keydown', function (e) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        dialog.open ? closeSearch() : openSearch();
-      }
-    });
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    input.addEventListener('input', async function () {
+    input.addEventListener('input', async () => {
       const query = input.value.trim();
       if (!query) {
         resultsEl.innerHTML =
@@ -124,5 +152,5 @@ import { Search, X } from 'lucide-astro';
         )
         .join('');
     });
-  })();
+  });
 </script>

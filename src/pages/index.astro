@@ -30,7 +30,7 @@ const projects = (await getCollection('projects'))
       ) : (
         <p class="py-8 text-sm text-[var(--muted)]">
           暂无已发布文章，前往
-          <a href="/admin/" class="mx-1 text-[var(--link)] underline underline-offset-4">
+          <a href="/admin/" data-astro-reload data-astro-prefetch="false" class="mx-1 text-[var(--link)] underline underline-offset-4">
             写作后台
           </a>
           发布第一篇吧。

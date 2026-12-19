@@ -35,6 +35,9 @@ const slidePalettes = [
             <img
               src={post.data.cover}
               alt={post.data.title}
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              fetchpriority={idx === 0 ? 'high' : 'low'}
+              decoding="async"
               class="h-full w-full object-cover"
             />
           ) : (
@@ -123,16 +126,16 @@ const slidePalettes = [
   )
 }
 
-<script is:inline>
-  (function () {
-    const slides = Array.from(document.querySelectorAll('[data-banner-slide]'));
-    const dots = Array.from(document.querySelectorAll('[data-banner-dot]'));
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const slides = Array.from(document.querySelectorAll<HTMLElement>('[data-banner-slide]'));
+    const dots = Array.from(document.querySelectorAll<HTMLElement>('[data-banner-dot]'));
     const prevBtn = document.getElementById('banner-prev');
     const nextBtn = document.getElementById('banner-next');
     if (slides.length <= 1) return;
 
     let current = 0;
-    function show(idx) {
+    function show(idx: number) {
       current = (idx + slides.length) % slides.length;
       slides.forEach((el, i) => {
         const active = i === current;
@@ -153,5 +156,5 @@ const slidePalettes = [
     if (prevBtn) prevBtn.addEventListener('click', (e) => { e.preventDefault(); show(current - 1); });
     if (nextBtn) nextBtn.addEventListener('click', (e) => { e.preventDefault(); show(current + 1); });
     dots.forEach((dot, i) => dot.addEventListener('click', (e) => { e.preventDefault(); show(i); }));
-  })();
+  });
 </script>

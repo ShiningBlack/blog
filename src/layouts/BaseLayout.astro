@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
 import { SITE } from '../config/site';
 import Sidebar from '../components/Sidebar.astro';
 import UtilityBar from '../components/UtilityBar.astro';
@@ -34,17 +35,32 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preconnect" href="https://cdn.bootcdn.net" crossorigin />
+    <link rel="preconnect" href="https://fonts.loli.net" />
+    <link rel="preconnect" href="https://gstatic.loli.net" crossorigin />
     <link
       rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css"
+      href="https://cdn.bootcdn.net/ajax/libs/lxgw-wenkai-screen-webfont/1.7.0/style.min.css"
+      media="print"
+      onload="this.media='all'"
     />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.loli.net/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://cdn.bootcdn.net/ajax/libs/lxgw-wenkai-screen-webfont/1.7.0/style.min.css"
+      />
+      <link
+        rel="stylesheet"
+        href="https://fonts.loli.net/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      />
+    </noscript>
+    <ClientRouter />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalURL.toString()} />
     <link
@@ -69,23 +85,53 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
 
     <script is:inline>
       (function () {
-        try {
-          const savedTheme = localStorage.getItem('theme');
-          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-            document.documentElement.classList.add('dark');
-          } else {
-            document.documentElement.classList.remove('dark');
-          }
+        function applyPrefs(doc) {
+          try {
+            const root = doc.documentElement;
+            const savedTheme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+              root.classList.add('dark');
+            } else {
+              root.classList.remove('dark');
+            }
 
-          const fontSize = localStorage.getItem('sb-font-size');
-          if (fontSize) document.documentElement.dataset.fontSize = fontSize;
+            const fontSize = localStorage.getItem('sb-font-size');
+            if (fontSize) root.dataset.fontSize = fontSize;
 
-          const fontFamily = localStorage.getItem('sb-font-family-v2');
-          if (fontFamily) {
-            document.documentElement.dataset.fontFamily = fontFamily;
-          }
-        } catch (_) {}
+            const fontFamily = localStorage.getItem('sb-font-family-v2');
+            if (fontFamily) {
+              root.dataset.fontFamily = fontFamily;
+            }
+          } catch (_) {}
+        }
+
+        applyPrefs(document);
+
+        if (!window.__sbBeforeSwapBound) {
+          window.__sbBeforeSwapBound = true;
+          document.addEventListener('astro:before-swap', function (event) {
+            const nextDoc = event.newDocument;
+            if (!nextDoc) return;
+            const currentRoot = document.documentElement;
+            const nextRoot = nextDoc.documentElement;
+            nextRoot.classList.toggle('dark', currentRoot.classList.contains('dark'));
+            if (currentRoot.dataset.fontSize) {
+              nextRoot.dataset.fontSize = currentRoot.dataset.fontSize;
+            }
+            if (currentRoot.dataset.fontFamily) {
+              nextRoot.dataset.fontFamily = currentRoot.dataset.fontFamily;
+            }
+            const isCollapsed = document.body.classList.contains('sidebar-collapsed');
+            if (nextDoc.body) {
+              nextDoc.body.classList.toggle('sidebar-collapsed', isCollapsed);
+            }
+            const expandBtn = nextDoc.getElementById('sidebar-expand-btn');
+            if (expandBtn) {
+              expandBtn.classList.toggle('lg:inline-flex', isCollapsed);
+            }
+          });
+        }
       })();
     </script>
   </head>
@@ -105,17 +151,16 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
     <SearchModal />
     <FloatingActions />
 
-    <script is:inline>
-      (function () {
+    <script>
+      document.addEventListener('astro:page-load', () => {
         try {
-          if (localStorage.getItem('sb-sidebar-collapsed') === '1') {
-            document.body.classList.add('sidebar-collapsed');
-            const expandBtn = document.getElementById('sidebar-expand-btn');
-            if (expandBtn) expandBtn.classList.add('lg:inline-flex');
-          }
+          const collapsed = localStorage.getItem('sb-sidebar-collapsed') === '1';
+          document.body.classList.toggle('sidebar-collapsed', collapsed);
+          const expandBtn = document.getElementById('sidebar-expand-btn');
+          if (expandBtn) expandBtn.classList.toggle('lg:inline-flex', collapsed);
         } catch (_) {}
 
-        const blocks = document.querySelectorAll('.prose pre');
+        const blocks = document.querySelectorAll<HTMLPreElement>('.prose pre');
         blocks.forEach((pre) => {
           if (pre.querySelector('.code-copy-btn')) return;
           const btn = document.createElement('button');
@@ -138,7 +183,7 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
           });
           pre.appendChild(btn);
         });
-      })();
+      });
     </script>
   </body>
 </html>

@@ -42,8 +42,8 @@
   </button>
 </div>
 
-<script is:inline>
-  (function () {
+<script>
+  document.addEventListener('astro:page-load', () => {
     const topBtn = document.getElementById('jump-top-btn');
     const bottomBtn = document.getElementById('jump-bottom-btn');
     const commentsBtn = document.getElementById('jump-comments-btn');
@@ -66,5 +66,5 @@
         commentsSection.scrollIntoView({ behavior: 'smooth' });
       });
     }
-  })();
+  });
 </script>

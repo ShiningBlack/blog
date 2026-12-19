@@ -83,6 +83,7 @@ const pathname = Astro.url.pathname;
         alt={SITE.author}
         width="72"
         height="72"
+        decoding="async"
         class="h-[72px] w-[72px] rounded-full object-cover border border-[var(--line)] shadow-xs transition-transform duration-200 hover:scale-[1.03]"
       />
     </a>
@@ -144,6 +145,7 @@ const pathname = Astro.url.pathname;
       <!-- Solid RSS Icon -->
       <a
         href="/rss.xml"
+        data-astro-prefetch="false"
         aria-label="RSS 订阅"
         title="RSS 订阅"
         class="opacity-80 transition hover:opacity-100 hover:text-[var(--link)]"
@@ -225,8 +227,8 @@ const pathname = Astro.url.pathname;
   </div>
 </aside>
 
-<script is:inline>
-  (function () {
+<script>
+  document.addEventListener('astro:page-load', () => {
     const sidebar = document.getElementById('site-sidebar');
     const backdrop = document.getElementById('mobile-drawer-backdrop');
     const mobileOpen = document.getElementById('mobile-drawer-open');
@@ -234,7 +236,7 @@ const pathname = Astro.url.pathname;
     const collapseBtn = document.getElementById('sidebar-collapse-btn');
     const expandBtn = document.getElementById('sidebar-expand-btn');
 
-    function setMobileDrawer(open) {
+    function setMobileDrawer(open: boolean) {
       if (!sidebar || !backdrop) return;
       sidebar.classList.toggle('-translate-x-full', !open);
       sidebar.classList.toggle('translate-x-0', open);
@@ -272,5 +274,5 @@ const pathname = Astro.url.pathname;
     }
 
     syncExpandBtn();
-  })();
+  });
 </script>
