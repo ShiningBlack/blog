@@ -382,3 +382,114 @@ html:not(.dark) .astro-code span {
   color: var(--link);
   border-color: var(--link);
 }
+
+/* Click-to-load Bilibili Video Embed */
+.bili-embed {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background-color: var(--field-bg);
+  margin: 1.8rem 0;
+}
+
+.bili-embed-trigger {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 1.25rem;
+  background: radial-gradient(circle at center, var(--accent-soft) 0%, var(--field-bg) 70%);
+  color: var(--heading);
+  border: 0;
+  cursor: pointer;
+  text-align: center;
+  transition: background-color 0.2s ease;
+}
+
+.bili-embed-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background-color: var(--content-bg);
+  color: var(--link);
+  margin-bottom: 0.2rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.bili-embed-play svg {
+  margin-left: 2px;
+}
+
+.bili-embed-trigger:hover .bili-embed-play,
+.bili-embed-trigger:focus-visible .bili-embed-play {
+  transform: scale(1.08);
+  background-color: var(--link);
+  border-color: var(--link);
+  color: #ffffff;
+}
+
+.bili-embed-badge {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.bili-embed-title {
+  font-family: var(--reading-font-family);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  max-width: 82%;
+  color: var(--heading);
+}
+
+.bili-embed-hint {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  color: var(--link);
+}
+
+.prose a.bili-embed-ext {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.65rem;
+  z-index: 2;
+  padding: 0.2rem 0.5rem;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  background-color: color-mix(in srgb, var(--content-bg) 88%, transparent);
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  line-height: 1.2;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.prose a.bili-embed-ext:hover {
+  color: var(--link);
+  border-color: var(--link);
+  text-decoration: none;
+}
+
+.bili-embed-iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}

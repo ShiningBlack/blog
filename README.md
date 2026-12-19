@@ -67,6 +67,16 @@
    - `R2_PUBLIC_URL`（如 `https://img.shiningblack.xyz`）
    - `GALLERY_ADMIN_TOKEN`（自定义强密码，用于 `/gallery` 右上角「上传 / 管理」登录与删除照片）
 
+### 5. 在文章中嵌入 B站视频
+
+在 Markdown 文章中**单独一行**粘贴 B站链接或使用短代码，构建时会自动转换为轻量 16:9 点击加载播放器：
+
+```markdown
+https://www.bilibili.com/video/BV1xx411c7mD/?p=2
+
+::bilibili[BV1xx411c7mD p=2 title="视频标题"]
+```
+
 ---
 
 ## 本地开发

@@ -183,6 +183,132 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
           });
           pre.appendChild(btn);
         });
+
+        const BILI_URL_RE =
+          /^https?:\/\/(?:www\.|m\.)?bilibili\.com\/video\/(BV[0-9A-Za-z]{10})(?:\/)?(\?[^\s]*)?$/;
+        const BILI_SHORTCODE_RE = /^::bilibili\[\s*(BV[0-9A-Za-z]{10})(?:\s+([^\]]+))?\s*\]$/;
+
+        function parseBiliPage(raw: string | null | undefined): number {
+          const num = Number.parseInt(String(raw ?? ''), 10);
+          return Number.isFinite(num) && num >= 1 ? num : 1;
+        }
+
+        function parseBiliParagraph(p: HTMLParagraphElement): { bvid: string; page: number; title: string } | null {
+          const childNodes = Array.from(p.childNodes).filter(
+            (n) => !(n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() === ''),
+          );
+          if (childNodes.length !== 1) return null;
+
+          const only = childNodes[0];
+          let rawText = '';
+          if (only.nodeType === Node.TEXT_NODE) {
+            rawText = (only.textContent ?? '').trim();
+          } else if (only instanceof HTMLAnchorElement) {
+            const text = (only.textContent ?? '').trim();
+            const href = (only.getAttribute('href') ?? '').trim();
+            if (!href || text !== href) return null;
+            rawText = href;
+          } else {
+            return null;
+          }
+
+          const urlMatch = rawText.match(BILI_URL_RE);
+          if (urlMatch) {
+            const bvid = urlMatch[1];
+            const queryStr = urlMatch[2] || '';
+            let page = 1;
+            if (queryStr) {
+              try {
+                page = parseBiliPage(new URLSearchParams(queryStr.slice(1)).get('p'));
+              } catch {
+                page = 1;
+              }
+            }
+            return { bvid, page, title: '' };
+          }
+
+          const shortMatch = rawText.match(BILI_SHORTCODE_RE);
+          if (shortMatch) {
+            const bvid = shortMatch[1];
+            const attrStr = shortMatch[2] || '';
+            let page = 1;
+            let title = '';
+            const pageMatch = attrStr.match(/(?:^|\s)p=(\d+)/);
+            if (pageMatch) page = parseBiliPage(pageMatch[1]);
+            const titleDouble = attrStr.match(/(?:^|\s)title="([^"]*)"/);
+            const titleSingle = attrStr.match(/(?:^|\s)title='([^']*)'/);
+            if (titleDouble) title = titleDouble[1].trim();
+            else if (titleSingle) title = titleSingle[1].trim();
+            return { bvid, page, title };
+          }
+
+          return null;
+        }
+
+        const paragraphs = Array.from(document.querySelectorAll<HTMLParagraphElement>('.prose p'));
+        paragraphs.forEach((p) => {
+          const parsed = parseBiliParagraph(p);
+          if (!parsed) return;
+
+          const { bvid, page, title } = parsed;
+          const displayTitle = title || `B站视频 ${bvid}`;
+          const pageSuffix = page > 1 ? ` · P${page}` : '';
+          const watchUrl = `https://www.bilibili.com/video/${bvid}${page > 1 ? `?p=${page}` : ''}`;
+
+          const wrap = document.createElement('div');
+          wrap.className = 'bili-embed';
+          wrap.dataset.bvid = bvid;
+          wrap.dataset.page = String(page);
+          wrap.dataset.title = displayTitle;
+
+          const trigger = document.createElement('button');
+          trigger.type = 'button';
+          trigger.className = 'bili-embed-trigger';
+          trigger.setAttribute('aria-label', `播放 B站视频：${displayTitle}`);
+
+          const playCircle = document.createElement('span');
+          playCircle.className = 'bili-embed-play';
+          playCircle.setAttribute('aria-hidden', 'true');
+          playCircle.innerHTML =
+            '<svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.67-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" /></svg>';
+
+          const badge = document.createElement('span');
+          badge.className = 'bili-embed-badge';
+          badge.textContent = `Bilibili · ${bvid}${pageSuffix}`;
+
+          const titleEl = document.createElement('span');
+          titleEl.className = 'bili-embed-title';
+          titleEl.textContent = displayTitle;
+
+          const hint = document.createElement('span');
+          hint.className = 'bili-embed-hint';
+          hint.textContent = '点击加载播放器';
+
+          trigger.append(playCircle, badge, titleEl, hint);
+
+          const extLink = document.createElement('a');
+          extLink.className = 'bili-embed-ext';
+          extLink.href = watchUrl;
+          extLink.target = '_blank';
+          extLink.rel = 'noopener noreferrer';
+          extLink.textContent = '去 B站观看 ↗';
+
+          trigger.addEventListener('click', () => {
+            const iframe = document.createElement('iframe');
+            iframe.src = `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(bvid)}&page=${encodeURIComponent(String(page))}&high_quality=1&danmaku=0&autoplay=1`;
+            iframe.title = displayTitle;
+            iframe.allow = 'fullscreen; autoplay; picture-in-picture';
+            iframe.allowFullscreen = true;
+            iframe.referrerPolicy = 'no-referrer';
+            iframe.className = 'bili-embed-iframe';
+            wrap.innerHTML = '';
+            wrap.appendChild(iframe);
+            wrap.classList.add('bili-embed--loaded');
+          });
+
+          wrap.append(trigger, extLink);
+          p.replaceWith(wrap);
+        });
       });
     </script>
   </body>
