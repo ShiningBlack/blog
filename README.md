@@ -41,6 +41,32 @@
 
 只需安装 [Giscus GitHub App](https://github.com/apps/giscus) 并授权访问 `ShiningBlack/blog` 仓库即可直接启用评论。
 
+### 4. 配置图库（Cloudflare R2，`/gallery` 页面）
+
+图库采用 **Cloudflare R2 + Vercel Serverless API + 网页直传压缩** 方案，无需域名备案，10GB 免费存储且**出站流量永久免费**：
+
+1. 登录 Cloudflare Dashboard → **R2 Object Storage** → 创建一个 Bucket（如 `shiningblack-gallery`）。
+2. 进入该 Bucket 的 **Settings → Public Access → Custom Domains**，绑定子域名（推荐 `img.shiningblack.xyz`，Cloudflare 会自动配置 DNS 与 HTTPS）。
+3. 在 **Settings → CORS Policy** 中添加以下规则（用于浏览器直传图片到 R2）：
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://www.shiningblack.xyz", "http://localhost:4321"],
+       "AllowedMethods": ["GET", "PUT", "HEAD"],
+       "AllowedHeaders": ["Content-Type"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+4. 在 R2 概览页右上角 **Manage R2 API Tokens → Create API Token**，选择 **Object Read & Write** 权限并限定为该 Bucket，记录 `Access Key ID`、`Secret Access Key` 以及页面上的 `Account ID`。
+5. 在 Vercel 项目 **Settings → Environment Variables** 中添加以下变量并触发一次 **Redeploy**：
+   - `R2_ACCOUNT_ID`
+   - `R2_ACCESS_KEY_ID`
+   - `R2_SECRET_ACCESS_KEY`
+   - `R2_BUCKET_NAME`（如 `shiningblack-gallery`）
+   - `R2_PUBLIC_URL`（如 `https://img.shiningblack.xyz`）
+   - `GALLERY_ADMIN_TOKEN`（自定义强密码，用于 `/gallery` 右上角「上传 / 管理」登录与删除照片）
+
 ---
 
 ## 本地开发

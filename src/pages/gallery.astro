@@ -1,0 +1,969 @@
+---
+import { ChevronLeft, ChevronRight, Lock, LogOut, Trash2, Upload, X } from 'lucide-astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+---
+
+<BaseLayout title={`图库 | ${SITE.title}`} description="日常相册与摄影记录">
+  <header class="pb-7 border-b border-[var(--line)] flex items-end justify-between gap-4">
+    <div>
+      <h1 class="font-serif-title text-[clamp(26px,2vw,32px)] font-bold tracking-tight text-[var(--heading)]">
+        图库
+      </h1>
+      <p id="gallery-stats" class="mt-2 text-sm text-[var(--muted)]">
+        正在加载相册...
+      </p>
+    </div>
+
+    <button
+      type="button"
+      id="gallery-manage-btn"
+      class="inline-flex shrink-0 items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--content-bg)] px-3 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+    >
+      <Upload class="h-3.5 w-3.5" />
+      <span>上传 / 管理</span>
+    </button>
+  </header>
+
+  <!-- Album Filter Bar -->
+  <nav
+    id="gallery-albums"
+    aria-label="相册筛选"
+    class="hidden mt-5 flex-wrap items-center gap-2"
+  ></nav>
+
+  <!-- State Notice (Loading Error / Empty / Unconfigured) -->
+  <div id="gallery-notice" class="hidden mt-8"></div>
+
+  <!-- Skeleton Loader -->
+  <div id="gallery-skeleton" class="mt-6 columns-2 sm:columns-3 gap-3 sm:gap-4" aria-hidden="true">
+    {Array.from({ length: 6 }).map((_, idx) => (
+      <div
+        class={`mb-3 sm:mb-4 break-inside-avoid rounded-[3px] bg-[var(--field-bg)] animate-pulse ${
+          idx % 3 === 0 ? 'h-56' : idx % 3 === 1 ? 'h-40' : 'h-64'
+        }`}
+      />
+    ))}
+  </div>
+
+  <!-- Masonry Photo Grid -->
+  <div id="gallery-grid" class="mt-6 columns-2 sm:columns-3 gap-3 sm:gap-4"></div>
+
+  <!-- Load More -->
+  <div id="gallery-load-more-wrap" class="hidden mt-10 text-center">
+    <button
+      type="button"
+      id="gallery-load-more"
+      class="inline-flex items-center justify-center rounded border border-[var(--line)] bg-[var(--content-bg)] px-5 py-2 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+    >
+      加载更多
+    </button>
+  </div>
+
+  <!-- Lightbox Dialog -->
+  <dialog
+    id="gallery-lightbox"
+    aria-label="图片预览"
+    class="fixed inset-0 m-0 h-screen w-screen max-h-none max-w-none bg-black/92 p-0 text-white backdrop:bg-black/80"
+  >
+    <div class="relative flex h-full w-full flex-col">
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 text-xs text-white/80">
+        <div class="min-w-0 truncate">
+          <span id="lightbox-album" class="font-medium text-white"></span>
+          <span class="mx-2 text-white/40">·</span>
+          <span id="lightbox-title" class="truncate"></span>
+          <span id="lightbox-date" class="ml-2 font-mono text-white/60 hidden sm:inline"></span>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+          <span id="lightbox-counter" class="font-mono text-white/60 tabular-nums"></span>
+          <a
+            id="lightbox-original"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded border border-white/20 px-2.5 py-1 text-white/85 transition hover:border-white/50 hover:text-white"
+          >
+            原图 ↗
+          </a>
+          <button
+            type="button"
+            id="lightbox-delete"
+            title="删除这张照片"
+            class="hidden items-center gap-1 rounded border border-red-400/40 bg-red-500/20 px-2.5 py-1 text-red-200 transition hover:bg-red-500/35 hover:text-white cursor-pointer"
+          >
+            <Trash2 class="h-3.5 w-3.5" />
+            <span>删除</span>
+          </button>
+          <button
+            type="button"
+            id="lightbox-close"
+            aria-label="关闭预览"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/80 transition hover:bg-white/15 hover:text-white cursor-pointer"
+          >
+            <X class="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+
+      <!-- Image Stage -->
+      <div
+        id="lightbox-stage"
+        class="relative flex min-h-0 flex-1 items-center justify-center px-3 pb-5 sm:px-14 select-none"
+      >
+        <button
+          type="button"
+          id="lightbox-prev"
+          aria-label="上一张"
+          class="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/85 transition hover:bg-white/25 hover:text-white cursor-pointer"
+        >
+          <ChevronLeft class="h-5 w-5" />
+        </button>
+
+        <img
+          id="lightbox-img"
+          src=""
+          alt=""
+          class="max-h-full max-w-full rounded-[2px] object-contain shadow-2xl"
+        />
+
+        <button
+          type="button"
+          id="lightbox-next"
+          aria-label="下一张"
+          class="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/85 transition hover:bg-white/25 hover:text-white cursor-pointer"
+        >
+          <ChevronRight class="h-5 w-5" />
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Upload / Admin Dialog -->
+  <dialog
+    id="gallery-upload-dialog"
+    aria-label="图库管理与上传"
+    class="m-auto w-[min(94vw,34rem)] border border-[var(--line)] bg-[var(--content-bg)] p-0 text-[var(--text)] shadow-xl backdrop:bg-black/45"
+  >
+    <div class="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
+      <div class="flex items-center gap-2">
+        <Lock class="h-4 w-4 text-[var(--link)]" />
+        <h2 class="font-serif-title text-base font-bold text-[var(--heading)]">图库管理</h2>
+      </div>
+      <button
+        type="button"
+        id="upload-dialog-close"
+        aria-label="关闭窗口"
+        class="inline-flex h-7 w-7 items-center justify-center text-[var(--muted)] hover:text-[var(--link)] cursor-pointer"
+      >
+        <X class="h-4 w-4" />
+      </button>
+    </div>
+
+    <!-- Auth Panel -->
+    <form id="upload-auth-form" class="p-5 space-y-4">
+      <p class="text-xs leading-relaxed text-[var(--muted)]">
+        请输入 Vercel 环境变量中配置的 <code>GALLERY_ADMIN_TOKEN</code> 管理口令。验证通过后即可批量上传或删除照片（浏览器会自动压缩为 WebP 并生成缩略图直传 R2）。
+      </p>
+      <div class="flex items-center gap-2">
+        <input
+          id="upload-token-input"
+          type="password"
+          placeholder="输入管理口令..."
+          autocomplete="current-password"
+          class="flex-1 rounded border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--heading)] placeholder:text-[var(--muted)] focus:border-[var(--link)] focus:outline-none"
+        />
+        <button
+          type="submit"
+          id="upload-auth-submit"
+          class="shrink-0 rounded bg-[var(--link)] px-4 py-2 text-xs font-medium text-white transition hover:bg-[var(--focus)] cursor-pointer"
+        >
+          验证
+        </button>
+      </div>
+      <p id="upload-auth-error" class="hidden text-xs text-red-600 dark:text-red-400"></p>
+    </form>
+
+    <!-- Upload Panel -->
+    <div id="upload-panel" class="hidden p-5 space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <label for="upload-album-input" class="text-xs font-medium text-[var(--heading)]">
+          目标相册
+        </label>
+        <button
+          type="button"
+          id="upload-logout-btn"
+          class="inline-flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--link)] cursor-pointer"
+        >
+          <LogOut class="h-3.5 w-3.5" />
+          <span>退出管理</span>
+        </button>
+      </div>
+
+      <input
+        id="upload-album-input"
+        type="text"
+        list="gallery-album-datalist"
+        placeholder="例如：2026-旅行、日常记录"
+        class="w-full rounded border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--heading)] placeholder:text-[var(--muted)] focus:border-[var(--link)] focus:outline-none"
+      />
+      <datalist id="gallery-album-datalist"></datalist>
+
+      <!-- Drop Zone -->
+      <div
+        id="upload-dropzone"
+        class="flex flex-col items-center justify-center gap-2 rounded border border-dashed border-[var(--line)] bg-[var(--field-bg)]/60 px-4 py-8 text-center transition-colors cursor-pointer hover:border-[var(--link)]"
+      >
+        <Upload class="h-6 w-6 text-[var(--muted)]" />
+        <p class="text-xs text-[var(--heading)]">拖拽照片到这里，或点击选择多张图片</p>
+        <p class="text-[11px] text-[var(--muted)]">
+          自动转为 WebP：原图最长边 2048px + 缩略图 600px，直传 Cloudflare R2
+        </p>
+        <input
+          id="upload-file-input"
+          type="file"
+          accept="image/*"
+          multiple
+          class="hidden"
+        />
+      </div>
+
+      <!-- Progress -->
+      <div id="upload-progress-wrap" class="hidden space-y-2">
+        <div class="flex items-center justify-between text-xs text-[var(--muted)]">
+          <span id="upload-progress-text">准备中...</span>
+          <span id="upload-progress-pct" class="font-mono tabular-nums">0%</span>
+        </div>
+        <div class="h-1.5 w-full overflow-hidden rounded-full bg-[var(--field-bg)]">
+          <div
+            id="upload-progress-bar"
+            class="h-full w-0 bg-[var(--link)] transition-all duration-200"
+          />
+        </div>
+        <ul id="upload-file-log" class="max-h-40 overflow-y-auto divide-y divide-[var(--line)] text-xs"></ul>
+      </div>
+    </div>
+  </dialog>
+</BaseLayout>
+
+<script>
+  interface GalleryPhoto {
+    key: string;
+    thumbKey: string | null;
+    album: string;
+    name: string;
+    url: string;
+    thumbUrl: string;
+    size: number;
+    lastModified: string;
+  }
+
+  interface GalleryAlbum {
+    name: string;
+    count: number;
+    cover: string;
+  }
+
+  interface GalleryResponse {
+    configured: boolean;
+    albums: GalleryAlbum[];
+    photos: GalleryPhoto[];
+    total: number;
+    error?: string;
+  }
+
+  const TOKEN_STORAGE_KEY = 'sb-gallery-token';
+  const PAGE_SIZE = 48;
+  const UPLOAD_CONCURRENCY = 3;
+
+  let activeLightboxPhotos: GalleryPhoto[] = [];
+  let activeLightboxIndex = -1;
+  let globalKeyBound = false;
+
+  function formatShortDate(iso: string): string {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}.${m}.${day}`;
+  }
+
+  function getSavedToken(): string {
+    try {
+      return localStorage.getItem(TOKEN_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function saveToken(token: string) {
+    try {
+      if (token) {
+        localStorage.setItem(TOKEN_STORAGE_KEY, token);
+      } else {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function syncLightboxDeleteVisibility() {
+    const deleteBtn = document.getElementById('lightbox-delete');
+    if (!deleteBtn) return;
+    const hasToken = Boolean(getSavedToken());
+    deleteBtn.classList.toggle('hidden', !hasToken);
+    deleteBtn.classList.toggle('inline-flex', hasToken);
+  }
+
+  function renderLightboxCurrent() {
+    const dialog = document.getElementById('gallery-lightbox') as HTMLDialogElement | null;
+    if (!dialog || activeLightboxIndex < 0 || activeLightboxIndex >= activeLightboxPhotos.length) {
+      return;
+    }
+
+    const photo = activeLightboxPhotos[activeLightboxIndex];
+    const img = document.getElementById('lightbox-img') as HTMLImageElement | null;
+    const albumEl = document.getElementById('lightbox-album');
+    const titleEl = document.getElementById('lightbox-title');
+    const dateEl = document.getElementById('lightbox-date');
+    const counterEl = document.getElementById('lightbox-counter');
+    const origEl = document.getElementById('lightbox-original') as HTMLAnchorElement | null;
+    const prevBtn = document.getElementById('lightbox-prev');
+    const nextBtn = document.getElementById('lightbox-next');
+
+    if (img) {
+      img.src = photo.url;
+      img.alt = photo.name;
+    }
+    if (albumEl) albumEl.textContent = photo.album;
+    if (titleEl) titleEl.textContent = photo.name;
+    if (dateEl) dateEl.textContent = formatShortDate(photo.lastModified);
+    if (counterEl) {
+      counterEl.textContent = `${activeLightboxIndex + 1} / ${activeLightboxPhotos.length}`;
+    }
+    if (origEl) origEl.href = photo.url;
+
+    const multi = activeLightboxPhotos.length > 1;
+    if (prevBtn) prevBtn.classList.toggle('hidden', !multi);
+    if (nextBtn) nextBtn.classList.toggle('hidden', !multi);
+    syncLightboxDeleteVisibility();
+
+    // Preload adjacent full images
+    if (multi) {
+      const nextPhoto = activeLightboxPhotos[(activeLightboxIndex + 1) % activeLightboxPhotos.length];
+      const prevPhoto =
+        activeLightboxPhotos[
+          (activeLightboxIndex - 1 + activeLightboxPhotos.length) % activeLightboxPhotos.length
+        ];
+      new Image().src = nextPhoto.url;
+      new Image().src = prevPhoto.url;
+    }
+  }
+
+  function stepLightbox(delta: number) {
+    if (activeLightboxPhotos.length <= 1) return;
+    activeLightboxIndex =
+      (activeLightboxIndex + delta + activeLightboxPhotos.length) % activeLightboxPhotos.length;
+    renderLightboxCurrent();
+  }
+
+  if (!globalKeyBound) {
+    globalKeyBound = true;
+    document.addEventListener('keydown', (e) => {
+      const lightbox = document.getElementById('gallery-lightbox') as HTMLDialogElement | null;
+      if (!lightbox || !lightbox.open) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepLightbox(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepLightbox(1);
+      }
+    });
+  }
+
+  document.addEventListener('astro:before-swap', () => {
+    const lightbox = document.getElementById('gallery-lightbox') as HTMLDialogElement | null;
+    if (lightbox?.open) lightbox.close();
+    const uploadDialog = document.getElementById('gallery-upload-dialog') as HTMLDialogElement | null;
+    if (uploadDialog?.open) uploadDialog.close();
+  });
+
+  async function compressToWebP(
+    file: File,
+    maxEdge: number,
+    quality: number,
+  ): Promise<{ blob: Blob; contentType: string }> {
+    const fallback = { blob: file, contentType: file.type || 'image/jpeg' };
+    if (file.type === 'image/gif') return fallback;
+
+    let bitmap: ImageBitmap | null = null;
+    try {
+      bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return fallback;
+      ctx.drawImage(bitmap, 0, 0, width, height);
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), 'image/webp', quality),
+      );
+      if (!blob || blob.size === 0) return fallback;
+      return { blob, contentType: 'image/webp' };
+    } catch {
+      return fallback;
+    } finally {
+      bitmap?.close();
+    }
+  }
+
+  async function callManageApi(
+    token: string,
+    payload: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const res = await fetch('/api/gallery-manage', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      const msg = typeof data.error === 'string' ? data.error : `请求失败 (${res.status})`;
+      const err = new Error(msg) as Error & { status?: number };
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  function initGallery() {
+    const gridEl = document.getElementById('gallery-grid');
+    if (!gridEl) return;
+
+    const statsEl = document.getElementById('gallery-stats');
+    const albumsEl = document.getElementById('gallery-albums');
+    const noticeEl = document.getElementById('gallery-notice');
+    const skeletonEl = document.getElementById('gallery-skeleton');
+    const loadMoreWrap = document.getElementById('gallery-load-more-wrap');
+    const loadMoreBtn = document.getElementById('gallery-load-more');
+    const manageBtn = document.getElementById('gallery-manage-btn');
+
+    const lightbox = document.getElementById('gallery-lightbox') as HTMLDialogElement | null;
+    const lightboxClose = document.getElementById('lightbox-close');
+    const lightboxPrev = document.getElementById('lightbox-prev');
+    const lightboxNext = document.getElementById('lightbox-next');
+    const lightboxStage = document.getElementById('lightbox-stage');
+    const lightboxDelete = document.getElementById('lightbox-delete');
+
+    const uploadDialog = document.getElementById('gallery-upload-dialog') as HTMLDialogElement | null;
+    const uploadClose = document.getElementById('upload-dialog-close');
+    const authForm = document.getElementById('upload-auth-form') as HTMLFormElement | null;
+    const tokenInput = document.getElementById('upload-token-input') as HTMLInputElement | null;
+    const authError = document.getElementById('upload-auth-error');
+    const uploadPanel = document.getElementById('upload-panel');
+    const logoutBtn = document.getElementById('upload-logout-btn');
+    const albumInput = document.getElementById('upload-album-input') as HTMLInputElement | null;
+    const albumDatalist = document.getElementById('gallery-album-datalist');
+    const dropzone = document.getElementById('upload-dropzone');
+    const fileInput = document.getElementById('upload-file-input') as HTMLInputElement | null;
+    const progressWrap = document.getElementById('upload-progress-wrap');
+    const progressText = document.getElementById('upload-progress-text');
+    const progressPct = document.getElementById('upload-progress-pct');
+    const progressBar = document.getElementById('upload-progress-bar');
+    const fileLog = document.getElementById('upload-file-log');
+
+    let allPhotos: GalleryPhoto[] = [];
+    let albums: GalleryAlbum[] = [];
+    let currentAlbum = '__ALL__';
+    let renderedCount = 0;
+    let isUploading = false;
+
+    const currentYear = new Date().getFullYear();
+    if (albumInput && !albumInput.value) {
+      albumInput.value = `${currentYear}-日常`;
+    }
+
+    function getFilteredPhotos(): GalleryPhoto[] {
+      if (currentAlbum === '__ALL__') return allPhotos;
+      return allPhotos.filter((p) => p.album === currentAlbum);
+    }
+
+    function showNotice(htmlContent: string) {
+      if (!noticeEl) return;
+      noticeEl.innerHTML = htmlContent;
+      noticeEl.classList.remove('hidden');
+    }
+
+    function hideNotice() {
+      if (!noticeEl) return;
+      noticeEl.classList.add('hidden');
+      noticeEl.innerHTML = '';
+    }
+
+    function updateAlbumDatalist() {
+      if (!albumDatalist) return;
+      albumDatalist.innerHTML = '';
+      for (const a of albums) {
+        const opt = document.createElement('option');
+        opt.value = a.name;
+        albumDatalist.appendChild(opt);
+      }
+    }
+
+    function renderAlbums() {
+      if (!albumsEl) return;
+      if (albums.length === 0) {
+        albumsEl.classList.add('hidden');
+        albumsEl.classList.remove('flex');
+        return;
+      }
+
+      albumsEl.innerHTML = '';
+      const makeBtn = (label: string, count: number, value: string) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const active = currentAlbum === value;
+        btn.className = `inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs transition-colors cursor-pointer ${
+          active
+            ? 'border-[var(--link)] bg-[var(--accent-soft)] font-semibold text-[var(--link)]'
+            : 'border-[var(--line)] text-[var(--text)] hover:border-[var(--link)] hover:text-[var(--link)]'
+        }`;
+
+        const textSpan = document.createElement('span');
+        textSpan.textContent = label;
+        const countSpan = document.createElement('span');
+        countSpan.className = 'font-mono text-[0.7rem] opacity-70 tabular-nums';
+        countSpan.textContent = String(count);
+
+        btn.append(textSpan, countSpan);
+        btn.addEventListener('click', () => {
+          if (currentAlbum === value) return;
+          currentAlbum = value;
+          renderAlbums();
+          renderGrid(true);
+        });
+        return btn;
+      };
+
+      albumsEl.appendChild(makeBtn('全部', allPhotos.length, '__ALL__'));
+      for (const album of albums) {
+        albumsEl.appendChild(makeBtn(album.name, album.count, album.name));
+      }
+
+      albumsEl.classList.remove('hidden');
+      albumsEl.classList.add('flex');
+    }
+
+    function createPhotoCard(photo: GalleryPhoto, indexInFiltered: number): HTMLButtonElement {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className =
+        'group relative mb-3 sm:mb-4 block w-full break-inside-avoid overflow-hidden rounded-[3px] border border-[var(--line)] bg-[var(--field-bg)] text-left cursor-pointer';
+
+      const img = document.createElement('img');
+      img.src = photo.thumbUrl;
+      img.alt = photo.name;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.className =
+        'block h-auto w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]';
+
+      const overlay = document.createElement('div');
+      overlay.className =
+        'pointer-events-none absolute inset-x-0 bottom-0 flex flex-col justify-end bg-gradient-to-t from-black/65 via-black/25 to-transparent px-3 py-2.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100';
+
+      const title = document.createElement('span');
+      title.className = 'truncate text-xs font-medium text-white';
+      title.textContent = photo.name;
+
+      const meta = document.createElement('span');
+      meta.className = 'mt-0.5 truncate font-mono text-[10px] text-white/75';
+      const dateStr = formatShortDate(photo.lastModified);
+      meta.textContent = dateStr ? `${photo.album} · ${dateStr}` : photo.album;
+
+      overlay.append(title, meta);
+      btn.append(img, overlay);
+
+      btn.addEventListener('click', () => {
+        activeLightboxPhotos = getFilteredPhotos();
+        activeLightboxIndex = indexInFiltered;
+        if (lightbox && !lightbox.open) {
+          lightbox.showModal();
+        }
+        renderLightboxCurrent();
+      });
+
+      return btn;
+    }
+
+    function renderGrid(reset: boolean) {
+      if (!gridEl) return;
+      const filtered = getFilteredPhotos();
+
+      if (reset) {
+        gridEl.innerHTML = '';
+        renderedCount = 0;
+      }
+
+      if (filtered.length === 0) {
+        if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
+        return;
+      }
+
+      const end = Math.min(filtered.length, renderedCount + PAGE_SIZE);
+      const frag = document.createDocumentFragment();
+      for (let i = renderedCount; i < end; i++) {
+        frag.appendChild(createPhotoCard(filtered[i], i));
+      }
+      gridEl.appendChild(frag);
+      renderedCount = end;
+
+      if (loadMoreWrap && loadMoreBtn) {
+        const remaining = filtered.length - renderedCount;
+        if (remaining > 0) {
+          loadMoreBtn.textContent = `加载更多（剩余 ${remaining} 张）`;
+          loadMoreWrap.classList.remove('hidden');
+        } else {
+          loadMoreWrap.classList.add('hidden');
+        }
+      }
+    }
+
+    async function loadGallery(refresh = false) {
+      if (skeletonEl && allPhotos.length === 0) {
+        skeletonEl.classList.remove('hidden');
+      }
+      hideNotice();
+
+      try {
+        const url = refresh ? `/api/gallery?refresh=1&_=${Date.now()}` : '/api/gallery';
+        const res = await fetch(url);
+        const data = (await res.json()) as GalleryResponse;
+
+        if (skeletonEl) skeletonEl.classList.add('hidden');
+
+        if (!res.ok) {
+          if (statsEl) statsEl.textContent = '加载失败';
+          showNotice(
+            `<div class="border-l-2 border-red-500 bg-[var(--field-bg)] px-5 py-4 text-xs text-[var(--muted)]">
+              图库接口返回异常：${data.error || res.status}
+            </div>`,
+          );
+          return;
+        }
+
+        if (!data.configured) {
+          allPhotos = [];
+          albums = [];
+          renderAlbums();
+          renderGrid(true);
+          if (statsEl) statsEl.textContent = '等待配置 Cloudflare R2 存储';
+          showNotice(
+            `<div class="border-l-2 border-[var(--link)] bg-[var(--field-bg)] px-5 py-4 text-xs leading-relaxed text-[var(--muted)] space-y-2">
+              <p class="font-semibold text-[var(--heading)]">图库后端已就绪，还差一步配置 Cloudflare R2：</p>
+              <p>请在 Vercel 项目 <strong>Settings → Environment Variables</strong> 中添加 <code>R2_ACCOUNT_ID</code>、<code>R2_ACCESS_KEY_ID</code>、<code>R2_SECRET_ACCESS_KEY</code>、<code>R2_BUCKET_NAME</code>、<code>R2_PUBLIC_URL</code> 与 <code>GALLERY_ADMIN_TOKEN</code>，然后 Redeploy。</p>
+              <p>详细步骤与 CORS 配置已写入仓库的 <code>README.md</code>。</p>
+            </div>`,
+          );
+          return;
+        }
+
+        allPhotos = data.photos || [];
+        albums = data.albums || [];
+
+        if (currentAlbum !== '__ALL__' && !albums.some((a) => a.name === currentAlbum)) {
+          currentAlbum = '__ALL__';
+        }
+
+        if (statsEl) {
+          statsEl.textContent =
+            allPhotos.length > 0
+              ? `共 ${albums.length} 个相册 · ${allPhotos.length} 张照片`
+              : '暂无照片，点击右上角「上传 / 管理」开始上传';
+        }
+
+        updateAlbumDatalist();
+        renderAlbums();
+        renderGrid(true);
+
+        if (allPhotos.length === 0) {
+          showNotice(
+            `<p class="py-10 text-center text-sm text-[var(--muted)]">相册还是空的，点击右上角「上传 / 管理」上传第一批照片吧。</p>`,
+          );
+        }
+      } catch {
+        if (skeletonEl) skeletonEl.classList.add('hidden');
+        if (statsEl) statsEl.textContent = '网络请求失败';
+        showNotice(
+          `<div class="border-l-2 border-[var(--line)] bg-[var(--field-bg)] px-5 py-4 text-xs text-[var(--muted)]">
+            无法连接 <code>/api/gallery</code>。本地 <code>astro dev</code> 不包含 Vercel API，部署到 Vercel 或使用 <code>vercel dev</code> 即可完整体验。
+          </div>`,
+        );
+      }
+    }
+
+    function syncUploadDialogView() {
+      const hasToken = Boolean(getSavedToken());
+      if (authForm) authForm.classList.toggle('hidden', hasToken);
+      if (uploadPanel) uploadPanel.classList.toggle('hidden', !hasToken);
+      if (authError) authError.classList.add('hidden');
+      syncLightboxDeleteVisibility();
+    }
+
+    async function handleFiles(fileList: FileList | null) {
+      if (!fileList || fileList.length === 0 || isUploading) return;
+      const token = getSavedToken();
+      if (!token) {
+        syncUploadDialogView();
+        return;
+      }
+
+      const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+      if (files.length === 0) return;
+
+      const album = (albumInput?.value || '').trim() || `${currentYear}-日常`;
+      isUploading = true;
+
+      if (progressWrap) progressWrap.classList.remove('hidden');
+      if (fileLog) fileLog.innerHTML = '';
+
+      const rowMap = new Map<number, HTMLElement>();
+      files.forEach((file, idx) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-2 py-1.5';
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'truncate text-[var(--text)]';
+        nameSpan.textContent = file.name;
+        const statusSpan = document.createElement('span');
+        statusSpan.className = 'shrink-0 font-mono text-[11px] text-[var(--muted)]';
+        statusSpan.textContent = '等待中';
+        li.append(nameSpan, statusSpan);
+        fileLog?.appendChild(li);
+        rowMap.set(idx, statusSpan);
+      });
+
+      let completed = 0;
+      let succeeded = 0;
+      const total = files.length;
+
+      const updateProgress = () => {
+        const pct = Math.round((completed / total) * 100);
+        if (progressBar) progressBar.style.width = `${pct}%`;
+        if (progressPct) progressPct.textContent = `${pct}%`;
+        if (progressText) {
+          progressText.textContent =
+            completed < total
+              ? `正在上传 ${completed}/${total}...`
+              : `完成：成功 ${succeeded} / ${total}`;
+        }
+      };
+      updateProgress();
+
+      let cursor = 0;
+      const worker = async () => {
+        while (cursor < total) {
+          const idx = cursor++;
+          const file = files[idx];
+          const statusEl = rowMap.get(idx);
+
+          try {
+            if (statusEl) statusEl.textContent = '压缩中...';
+            const [full, thumb] = await Promise.all([
+              compressToWebP(file, 2048, 0.85),
+              compressToWebP(file, 600, 0.78),
+            ]);
+
+            if (statusEl) statusEl.textContent = '上传中...';
+            const presign = (await callManageApi(token, {
+              action: 'presign',
+              album,
+              filename: file.name,
+              contentType: full.contentType,
+            })) as { fullPutUrl: string; thumbPutUrl: string };
+
+            const [fullRes, thumbRes] = await Promise.all([
+              fetch(presign.fullPutUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': full.contentType },
+                body: full.blob,
+              }),
+              fetch(presign.thumbPutUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': thumb.contentType },
+                body: thumb.blob,
+              }),
+            ]);
+
+            if (!fullRes.ok || !thumbRes.ok) {
+              throw new Error(`R2 上传失败 (${fullRes.status}/${thumbRes.status})`);
+            }
+
+            succeeded += 1;
+            const kb = Math.round(full.blob.size / 1024);
+            if (statusEl) {
+              statusEl.textContent = `已完成 · ${kb}KB`;
+              statusEl.className = 'shrink-0 font-mono text-[11px] text-emerald-600 dark:text-emerald-400';
+            }
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : '失败';
+            if (statusEl) {
+              statusEl.textContent = msg;
+              statusEl.className = 'shrink-0 font-mono text-[11px] text-red-600 dark:text-red-400';
+            }
+            if ((err as { status?: number }).status === 401) {
+              saveToken('');
+              syncUploadDialogView();
+            }
+          } finally {
+            completed += 1;
+            updateProgress();
+          }
+        }
+      };
+
+      await Promise.all(
+        Array.from({ length: Math.min(UPLOAD_CONCURRENCY, total) }, () => worker()),
+      );
+
+      isUploading = false;
+      if (fileInput) fileInput.value = '';
+      if (succeeded > 0) {
+        currentAlbum = album;
+        await loadGallery(true);
+      }
+    }
+
+    // Bind events
+    loadMoreBtn?.addEventListener('click', () => renderGrid(false));
+
+    manageBtn?.addEventListener('click', () => {
+      syncUploadDialogView();
+      if (uploadDialog && !uploadDialog.open) uploadDialog.showModal();
+    });
+
+    uploadClose?.addEventListener('click', () => uploadDialog?.close());
+    uploadDialog?.addEventListener('click', (e) => {
+      if (e.target === uploadDialog) uploadDialog.close();
+    });
+
+    authForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = (tokenInput?.value || '').trim();
+      if (!token) return;
+
+      if (authError) authError.classList.add('hidden');
+      try {
+        await callManageApi(token, { action: 'verify' });
+        saveToken(token);
+        if (tokenInput) tokenInput.value = '';
+        syncUploadDialogView();
+      } catch (err) {
+        if (authError) {
+          authError.textContent = err instanceof Error ? err.message : '验证失败';
+          authError.classList.remove('hidden');
+        }
+      }
+    });
+
+    logoutBtn?.addEventListener('click', () => {
+      saveToken('');
+      syncUploadDialogView();
+    });
+
+    dropzone?.addEventListener('click', () => fileInput?.click());
+    dropzone?.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('border-[var(--link)]');
+    });
+    dropzone?.addEventListener('dragleave', () => {
+      dropzone.classList.remove('border-[var(--link)]');
+    });
+    dropzone?.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('border-[var(--link)]');
+      handleFiles(e.dataTransfer?.files || null);
+    });
+    fileInput?.addEventListener('change', () => handleFiles(fileInput.files));
+
+    // Lightbox events
+    lightboxClose?.addEventListener('click', () => lightbox?.close());
+    lightboxPrev?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepLightbox(-1);
+    });
+    lightboxNext?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepLightbox(1);
+    });
+    lightboxStage?.addEventListener('click', (e) => {
+      if (e.target === lightboxStage) lightbox?.close();
+    });
+
+    let touchStartX = 0;
+    lightboxStage?.addEventListener(
+      'touchstart',
+      (e) => {
+        touchStartX = e.changedTouches[0]?.screenX ?? 0;
+      },
+      { passive: true },
+    );
+    lightboxStage?.addEventListener(
+      'touchend',
+      (e) => {
+        const endX = e.changedTouches[0]?.screenX ?? 0;
+        const diff = endX - touchStartX;
+        if (Math.abs(diff) > 50) {
+          stepLightbox(diff > 0 ? -1 : 1);
+        }
+      },
+      { passive: true },
+    );
+
+    lightboxDelete?.addEventListener('click', async () => {
+      const token = getSavedToken();
+      if (!token || activeLightboxIndex < 0 || activeLightboxIndex >= activeLightboxPhotos.length) {
+        return;
+      }
+      const photo = activeLightboxPhotos[activeLightboxIndex];
+      if (!window.confirm(`确定要从图库中永久删除「${photo.name}」吗？`)) return;
+
+      try {
+        await callManageApi(token, {
+          action: 'delete',
+          key: photo.key,
+          thumbKey: photo.thumbKey,
+        });
+
+        activeLightboxPhotos.splice(activeLightboxIndex, 1);
+        if (activeLightboxPhotos.length === 0) {
+          lightbox?.close();
+        } else {
+          activeLightboxIndex = activeLightboxIndex % activeLightboxPhotos.length;
+          renderLightboxCurrent();
+        }
+        await loadGallery(true);
+      } catch (err) {
+        window.alert(err instanceof Error ? err.message : '删除失败');
+      }
+    });
+
+    syncLightboxDeleteVisibility();
+    loadGallery(false);
+  }
+
+  document.addEventListener('astro:page-load', initGallery);
+</script>

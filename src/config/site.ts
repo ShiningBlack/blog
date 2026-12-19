@@ -19,6 +19,7 @@ export const SITE = {
     { label: '分类', href: '/categories' },
     { label: '标签', href: '/tags' },
     { label: '项目', href: '/projects' },
+    { label: '图库', href: '/gallery' },
     { label: '友链', href: '/friends' },
     { label: '关于', href: '/about' },
   ] as NavItem[],

@@ -16,9 +16,22 @@
       ]
     },
     {
-      "source": "/api/(.*)",
+      "source": "/api/auth",
       "headers": [
         { "key": "Cross-Origin-Opener-Policy", "value": "same-origin-allow-popups" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
+    {
+      "source": "/api/callback",
+      "headers": [
+        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin-allow-popups" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
+    {
+      "source": "/api/gallery-manage",
+      "headers": [
         { "key": "Cache-Control", "value": "no-store" }
       ]
     },

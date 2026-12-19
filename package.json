@@ -12,6 +12,8 @@
   "dependencies": {
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.6",
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/s3-request-presigner": "^3.1194.0",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",
     "lucide-astro": "^0.556.0",
