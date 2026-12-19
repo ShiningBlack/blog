@@ -12,6 +12,18 @@ logo_url: /favicon.svg
 media_folder: "public/images/uploads"
 public_folder: "/images/uploads"
 
+media_libraries:
+  default:
+    config:
+      transformations:
+        raster_image:
+          format: webp
+          quality: 82
+          width: 1600
+          height: 1600
+        svg:
+          optimize: true
+
 slug:
   encoding: "unicode"
   clean_accents: true
