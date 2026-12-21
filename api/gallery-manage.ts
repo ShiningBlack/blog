@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { CopyObjectCommand, DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
@@ -156,6 +156,118 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         error: err instanceof Error ? err.message : 'Failed to delete photo.',
       });
     }
+  }
+
+  if (action === 'move') {
+    const rawTarget = typeof body.targetAlbum === 'string' ? body.targetAlbum.trim() : '';
+    const targetAlbum = rawTarget ? sanitizeSegment(rawTarget, '') : '';
+    if (!targetAlbum) {
+      return res.status(400).json({ error: '请输入有效的目标相册名称' });
+    }
+
+    const rawItems = Array.isArray(body.items) ? body.items : [];
+    const items = rawItems
+      .filter((it): it is { key: string; thumbKey?: string | null } => {
+        if (!it || typeof it !== 'object') return false;
+        const k = (it as { key?: unknown }).key;
+        return typeof k === 'string' && k.startsWith('albums/') && !k.includes('..');
+      })
+      .slice(0, 100);
+
+    if (items.length === 0) {
+      return res.status(400).json({ error: '没有可转移的照片' });
+    }
+
+    let moved = 0;
+    let skipped = 0;
+    let failed = 0;
+    const errors: string[] = [];
+
+    const moveOne = async (item: { key: string; thumbKey?: string | null }) => {
+      const fileName = item.key.split('/').pop();
+      if (!fileName) {
+        failed += 1;
+        return;
+      }
+
+      const destFullKey = `albums/${targetAlbum}/${fileName}`;
+      const destThumbKey = `thumbs/${targetAlbum}/${fileName}`;
+
+      if (destFullKey === item.key) {
+        skipped += 1;
+        return;
+      }
+
+      try {
+        await client.send(
+          new CopyObjectCommand({
+            Bucket: cfg.bucketName,
+            CopySource: `${cfg.bucketName}/${encodeKeyPath(item.key)}`,
+            Key: destFullKey,
+            MetadataDirective: 'COPY',
+          }),
+        );
+        await client.send(
+          new DeleteObjectCommand({
+            Bucket: cfg.bucketName,
+            Key: item.key,
+          }),
+        );
+
+        const srcThumbKey =
+          typeof item.thumbKey === 'string' &&
+          item.thumbKey.startsWith('thumbs/') &&
+          !item.thumbKey.includes('..')
+            ? item.thumbKey
+            : item.key.replace(/^albums\//, 'thumbs/');
+
+        if (srcThumbKey !== destThumbKey) {
+          await client
+            .send(
+              new CopyObjectCommand({
+                Bucket: cfg.bucketName,
+                CopySource: `${cfg.bucketName}/${encodeKeyPath(srcThumbKey)}`,
+                Key: destThumbKey,
+                MetadataDirective: 'COPY',
+              }),
+            )
+            .then(() =>
+              client.send(
+                new DeleteObjectCommand({
+                  Bucket: cfg.bucketName,
+                  Key: srcThumbKey,
+                }),
+              ),
+            )
+            .catch(() => undefined);
+        }
+
+        moved += 1;
+      } catch (err) {
+        failed += 1;
+        errors.push(err instanceof Error ? err.message : `Failed to move ${fileName}`);
+      }
+    };
+
+    let cursor = 0;
+    const concurrency = Math.min(4, items.length);
+    await Promise.all(
+      Array.from({ length: concurrency }, async () => {
+        while (cursor < items.length) {
+          const idx = cursor++;
+          await moveOne(items[idx]);
+        }
+      }),
+    );
+
+    return res.status(failed > 0 && moved === 0 ? 500 : 200).json({
+      ok: failed === 0 || moved > 0,
+      targetAlbum,
+      moved,
+      skipped,
+      failed,
+      errors,
+    });
   }
 
   return res.status(400).json({ error: 'Unsupported action' });

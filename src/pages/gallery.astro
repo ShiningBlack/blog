@@ -1,5 +1,5 @@
 ---
-import { ArrowLeft, ChevronLeft, ChevronRight, Lock, LogOut, Trash2, Upload, X } from 'lucide-astro';
+import { ArrowLeft, CheckSquare, ChevronLeft, ChevronRight, FolderInput, Lock, LogOut, Trash2, Upload, X } from 'lucide-astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../config/site';
 ---
@@ -27,14 +27,25 @@ import { SITE } from '../config/site';
       </p>
     </div>
 
-    <button
-      type="button"
-      id="gallery-manage-btn"
-      class="inline-flex shrink-0 items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--content-bg)] px-3 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
-    >
-      <Upload class="h-3.5 w-3.5" />
-      <span>上传 / 管理</span>
-    </button>
+    <div class="flex shrink-0 items-center gap-2">
+      <button
+        type="button"
+        id="gallery-select-btn"
+        class="hidden items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--content-bg)] px-3 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+      >
+        <CheckSquare class="h-3.5 w-3.5" />
+        <span>批量转移</span>
+      </button>
+
+      <button
+        type="button"
+        id="gallery-manage-btn"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--content-bg)] px-3 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+      >
+        <Upload class="h-3.5 w-3.5" />
+        <span>上传 / 管理</span>
+      </button>
+    </div>
   </header>
 
   <!-- State Notice (Loading Error / Empty / Unconfigured) -->
@@ -66,6 +77,38 @@ import { SITE } from '../config/site';
 
   <!-- View 1: Album Cover Wall -->
   <div id="gallery-album-grid" class="hidden mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+  <!-- Batch Action Bar (Inside Single Album Selection Mode) -->
+  <div
+    id="gallery-batch-bar"
+    class="hidden mt-5 flex-wrap items-center justify-between gap-3 rounded-[4px] border border-[var(--link)]/40 bg-[var(--accent-soft)]/50 px-4 py-2.5 text-xs"
+  >
+    <span id="gallery-batch-count" class="font-medium text-[var(--heading)]">已选 0 张</span>
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        id="gallery-batch-select-all"
+        class="rounded border border-[var(--line)] bg-[var(--content-bg)] px-2.5 py-1 text-[var(--text)] transition hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+      >
+        全选已加载
+      </button>
+      <button
+        type="button"
+        id="gallery-batch-move"
+        class="inline-flex items-center gap-1 rounded bg-[var(--link)] px-3 py-1 font-medium text-white transition hover:bg-[var(--focus)] disabled:opacity-45 cursor-pointer"
+      >
+        <FolderInput class="h-3.5 w-3.5" />
+        <span>转移到相册</span>
+      </button>
+      <button
+        type="button"
+        id="gallery-batch-cancel"
+        class="rounded border border-[var(--line)] bg-[var(--content-bg)] px-2.5 py-1 text-[var(--muted)] transition hover:text-[var(--heading)] cursor-pointer"
+      >
+        取消
+      </button>
+    </div>
+  </div>
 
   <!-- View 2: Single Album Masonry Photo Stream -->
   <div id="gallery-photo-grid" class="hidden mt-6 columns-2 sm:columns-3 gap-3 sm:gap-4"></div>
@@ -108,6 +151,15 @@ import { SITE } from '../config/site';
           >
             原图 ↗
           </a>
+          <button
+            type="button"
+            id="lightbox-move"
+            title="转移到其他相册"
+            class="hidden items-center gap-1 rounded border border-white/25 bg-white/10 px-2.5 py-1 text-white/90 transition hover:bg-white/20 hover:text-white cursor-pointer"
+          >
+            <FolderInput class="h-3.5 w-3.5" />
+            <span>转移</span>
+          </button>
           <button
             type="button"
             id="lightbox-delete"
@@ -266,6 +318,67 @@ import { SITE } from '../config/site';
       </div>
     </div>
   </dialog>
+
+  <!-- Move Photos Dialog -->
+  <dialog
+    id="gallery-move-dialog"
+    aria-label="转移照片到相册"
+    class="m-auto w-[min(94vw,28rem)] border border-[var(--line)] bg-[var(--content-bg)] p-0 text-[var(--text)] shadow-xl backdrop:bg-black/45"
+  >
+    <div class="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
+      <div class="flex items-center gap-2">
+        <FolderInput class="h-4 w-4 text-[var(--link)]" />
+        <h2 class="font-serif-title text-base font-bold text-[var(--heading)]">转移照片</h2>
+      </div>
+      <button
+        type="button"
+        id="move-dialog-close"
+        aria-label="关闭窗口"
+        class="inline-flex h-7 w-7 items-center justify-center text-[var(--muted)] hover:text-[var(--link)] cursor-pointer"
+      >
+        <X class="h-4 w-4" />
+      </button>
+    </div>
+
+    <form id="move-photo-form" class="p-5 space-y-4">
+      <p id="move-summary" class="text-xs text-[var(--muted)]">
+        将选中的照片移动到指定相册（可直接输入新相册名创建）。
+      </p>
+
+      <div>
+        <label for="move-album-input" class="block text-xs font-medium text-[var(--heading)] mb-1.5">
+          目标相册
+        </label>
+        <input
+          id="move-album-input"
+          type="text"
+          list="gallery-album-datalist"
+          placeholder="选择已有相册，或输入新相册名称"
+          required
+          class="w-full rounded border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--heading)] placeholder:text-[var(--muted)] focus:border-[var(--link)] focus:outline-none"
+        />
+      </div>
+
+      <p id="move-error" class="hidden text-xs text-red-600 dark:text-red-400"></p>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button
+          type="button"
+          id="move-cancel-btn"
+          class="rounded border border-[var(--line)] px-3.5 py-1.5 text-xs text-[var(--muted)] transition hover:text-[var(--heading)] cursor-pointer"
+        >
+          取消
+        </button>
+        <button
+          type="submit"
+          id="move-submit-btn"
+          class="rounded bg-[var(--link)] px-4 py-1.5 text-xs font-medium text-white transition hover:bg-[var(--focus)] disabled:opacity-50 cursor-pointer"
+        >
+          确认转移
+        </button>
+      </div>
+    </form>
+  </dialog>
 </BaseLayout>
 
 <script>
@@ -347,12 +460,18 @@ import { SITE } from '../config/site';
     }
   }
 
-  function syncLightboxDeleteVisibility() {
-    const deleteBtn = document.getElementById('lightbox-delete');
-    if (!deleteBtn) return;
+  function syncLightboxAdminVisibility() {
     const hasToken = Boolean(getSavedToken());
-    deleteBtn.classList.toggle('hidden', !hasToken);
-    deleteBtn.classList.toggle('inline-flex', hasToken);
+    const deleteBtn = document.getElementById('lightbox-delete');
+    const moveBtn = document.getElementById('lightbox-move');
+    if (deleteBtn) {
+      deleteBtn.classList.toggle('hidden', !hasToken);
+      deleteBtn.classList.toggle('inline-flex', hasToken);
+    }
+    if (moveBtn) {
+      moveBtn.classList.toggle('hidden', !hasToken);
+      moveBtn.classList.toggle('inline-flex', hasToken);
+    }
   }
 
   function renderLightboxCurrent() {
@@ -386,7 +505,7 @@ import { SITE } from '../config/site';
     const multi = activeLightboxPhotos.length > 1;
     if (prevBtn) prevBtn.classList.toggle('hidden', !multi);
     if (nextBtn) nextBtn.classList.toggle('hidden', !multi);
-    syncLightboxDeleteVisibility();
+    syncLightboxAdminVisibility();
 
     // Preload adjacent full images
     if (multi) {
@@ -427,6 +546,8 @@ import { SITE } from '../config/site';
     if (lightbox?.open) lightbox.close();
     const uploadDialog = document.getElementById('gallery-upload-dialog') as HTMLDialogElement | null;
     if (uploadDialog?.open) uploadDialog.close();
+    const moveDialog = document.getElementById('gallery-move-dialog') as HTMLDialogElement | null;
+    if (moveDialog?.open) moveDialog.close();
     if (activeRouteHandler) {
       window.removeEventListener('popstate', activeRouteHandler);
       activeRouteHandler = null;
@@ -504,13 +625,29 @@ import { SITE } from '../config/site';
     const loadMoreWrap = document.getElementById('gallery-load-more-wrap');
     const loadMoreBtn = document.getElementById('gallery-load-more');
     const manageBtn = document.getElementById('gallery-manage-btn');
+    const selectBtn = document.getElementById('gallery-select-btn');
+    const batchBar = document.getElementById('gallery-batch-bar');
+    const batchCountEl = document.getElementById('gallery-batch-count');
+    const batchSelectAllBtn = document.getElementById('gallery-batch-select-all');
+    const batchMoveBtn = document.getElementById('gallery-batch-move') as HTMLButtonElement | null;
+    const batchCancelBtn = document.getElementById('gallery-batch-cancel');
 
     const lightbox = document.getElementById('gallery-lightbox') as HTMLDialogElement | null;
     const lightboxClose = document.getElementById('lightbox-close');
     const lightboxPrev = document.getElementById('lightbox-prev');
     const lightboxNext = document.getElementById('lightbox-next');
     const lightboxStage = document.getElementById('lightbox-stage');
+    const lightboxMove = document.getElementById('lightbox-move');
     const lightboxDelete = document.getElementById('lightbox-delete');
+
+    const moveDialog = document.getElementById('gallery-move-dialog') as HTMLDialogElement | null;
+    const moveDialogClose = document.getElementById('move-dialog-close');
+    const moveForm = document.getElementById('move-photo-form') as HTMLFormElement | null;
+    const moveSummary = document.getElementById('move-summary');
+    const moveAlbumInput = document.getElementById('move-album-input') as HTMLInputElement | null;
+    const moveError = document.getElementById('move-error');
+    const moveCancelBtn = document.getElementById('move-cancel-btn');
+    const moveSubmitBtn = document.getElementById('move-submit-btn') as HTMLButtonElement | null;
 
     const uploadDialog = document.getElementById('gallery-upload-dialog') as HTMLDialogElement | null;
     const uploadClose = document.getElementById('upload-dialog-close');
@@ -538,6 +675,10 @@ import { SITE } from '../config/site';
     let hasMoreInAlbum = false;
     let isLoadingMore = false;
     let isUploading = false;
+    let isSelectionMode = false;
+    const selectedKeys = new Set<string>();
+    let pendingMoveItems: Array<{ key: string; thumbKey: string | null }> = [];
+    let moveSourceFromLightbox = false;
 
     const currentYear = new Date().getFullYear();
     if (albumInput && !albumInput.value) {
@@ -568,6 +709,116 @@ import { SITE } from '../config/site';
         const opt = document.createElement('option');
         opt.value = a.name;
         albumDatalist.appendChild(opt);
+      }
+    }
+
+    function syncAdminControls() {
+      const hasToken = Boolean(getSavedToken());
+      const showSelect = hasToken && Boolean(currentAlbum);
+      if (selectBtn) {
+        selectBtn.classList.toggle('hidden', !showSelect);
+        selectBtn.classList.toggle('inline-flex', showSelect);
+      }
+      if (!showSelect && isSelectionMode) {
+        exitSelectionMode();
+      }
+      syncLightboxAdminVisibility();
+    }
+
+    function updateBatchBar() {
+      if (!batchBar || !batchCountEl) return;
+      batchBar.classList.toggle('hidden', !isSelectionMode);
+      batchBar.classList.toggle('flex', isSelectionMode);
+      batchCountEl.textContent = `已选 ${selectedKeys.size} 张`;
+      if (batchMoveBtn) {
+        batchMoveBtn.disabled = selectedKeys.size === 0;
+      }
+      if (batchSelectAllBtn) {
+        const allSelected =
+          albumPhotos.length > 0 && albumPhotos.every((p) => selectedKeys.has(p.key));
+        batchSelectAllBtn.textContent = allSelected ? '取消全选' : '全选已加载';
+      }
+    }
+
+    function syncCardSelectionVisuals() {
+      if (!photoGridEl) return;
+      const cards = photoGridEl.querySelectorAll<HTMLElement>('[data-photo-key]');
+      cards.forEach((card) => {
+        const key = card.dataset.photoKey || '';
+        const selected = isSelectionMode && selectedKeys.has(key);
+        card.classList.toggle('ring-2', selected);
+        card.classList.toggle('ring-[var(--link)]', selected);
+        const badge = card.querySelector<HTMLElement>('[data-select-badge]');
+        if (badge) {
+          badge.classList.toggle('hidden', !isSelectionMode);
+          badge.classList.toggle('flex', isSelectionMode);
+          badge.classList.toggle('bg-[var(--link)]', selected);
+          badge.classList.toggle('border-[var(--link)]', selected);
+          badge.classList.toggle('text-white', selected);
+          badge.classList.toggle('bg-black/45', !selected);
+          badge.classList.toggle('border-white/75', !selected);
+          badge.classList.toggle('text-transparent', !selected);
+        }
+      });
+    }
+
+    function enterSelectionMode() {
+      isSelectionMode = true;
+      selectedKeys.clear();
+      updateBatchBar();
+      syncCardSelectionVisuals();
+    }
+
+    function exitSelectionMode() {
+      isSelectionMode = false;
+      selectedKeys.clear();
+      updateBatchBar();
+      syncCardSelectionVisuals();
+    }
+
+    async function ensureAlbumsDatalist() {
+      if (cachedAlbums) {
+        updateAlbumDatalist(cachedAlbums);
+        return;
+      }
+      try {
+        const res = await fetch('/api/gallery?mode=albums');
+        if (!res.ok) return;
+        const data = (await res.json()) as AlbumsResponse;
+        if (data.configured && Array.isArray(data.albums)) {
+          cachedAlbums = data.albums;
+          cachedTotalPhotos = data.totalPhotos || 0;
+          updateAlbumDatalist(cachedAlbums);
+        }
+      } catch {
+        // ignore datalist prefetch failure
+      }
+    }
+
+    function openMoveDialog(
+      items: Array<{ key: string; thumbKey: string | null }>,
+      fromLightbox: boolean,
+    ) {
+      if (items.length === 0) return;
+      pendingMoveItems = items;
+      moveSourceFromLightbox = fromLightbox;
+      if (moveSummary) {
+        moveSummary.textContent = `将选中的 ${items.length} 张照片转移到指定相册（可直接输入新相册名创建）。`;
+      }
+      if (moveAlbumInput) {
+        moveAlbumInput.value = '';
+      }
+      if (moveError) {
+        moveError.classList.add('hidden');
+        moveError.textContent = '';
+      }
+      ensureAlbumsDatalist();
+      if (fromLightbox && lightbox?.open) {
+        lightbox.close();
+      }
+      if (moveDialog && !moveDialog.open) {
+        moveDialog.showModal();
+        moveAlbumInput?.focus();
       }
     }
 
@@ -649,8 +900,15 @@ import { SITE } from '../config/site';
     function createPhotoCard(photo: GalleryPhoto, indexInAlbum: number): HTMLButtonElement {
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.dataset.photoKey = photo.key;
       btn.className =
         'group relative mb-3 sm:mb-4 block w-full break-inside-avoid overflow-hidden rounded-[3px] border border-[var(--line)] bg-[var(--field-bg)] text-left cursor-pointer';
+
+      const selectBadge = document.createElement('span');
+      selectBadge.dataset.selectBadge = '1';
+      selectBadge.className =
+        'hidden absolute top-2 right-2 z-10 h-5 w-5 items-center justify-center rounded-full border border-white/75 bg-black/45 text-[11px] font-bold text-transparent transition';
+      selectBadge.textContent = '✓';
 
       const img = document.createElement('img');
       img.src = photo.thumbUrl;
@@ -673,9 +931,19 @@ import { SITE } from '../config/site';
       meta.textContent = formatShortDate(photo.lastModified) || photo.album;
 
       overlay.append(title, meta);
-      btn.append(img, overlay);
+      btn.append(selectBadge, img, overlay);
 
       btn.addEventListener('click', () => {
+        if (isSelectionMode) {
+          if (selectedKeys.has(photo.key)) {
+            selectedKeys.delete(photo.key);
+          } else {
+            selectedKeys.add(photo.key);
+          }
+          updateBatchBar();
+          syncCardSelectionVisuals();
+          return;
+        }
         activeLightboxPhotos = albumPhotos;
         activeLightboxIndex = indexInAlbum;
         if (lightbox && !lightbox.open) {
@@ -741,6 +1009,8 @@ import { SITE } from '../config/site';
       currentPage = 0;
       totalInAlbum = 0;
       hasMoreInAlbum = false;
+      exitSelectionMode();
+      syncAdminControls();
 
       if (!refresh && cachedAlbums) {
         hideNotice();
@@ -878,9 +1148,11 @@ import { SITE } from '../config/site';
           });
           photoGridEl.appendChild(frag);
           photoGridEl.classList.remove('hidden');
+          syncCardSelectionVisuals();
         }
 
         renderLoadMore();
+        syncAdminControls();
       } catch {
         if (reset) photoSkeletonEl?.classList.add('hidden');
         isLoadingMore = false;
@@ -919,7 +1191,7 @@ import { SITE } from '../config/site';
       if (authForm) authForm.classList.toggle('hidden', hasToken);
       if (uploadPanel) uploadPanel.classList.toggle('hidden', !hasToken);
       if (authError) authError.classList.add('hidden');
-      syncLightboxDeleteVisibility();
+      syncAdminControls();
     }
 
     async function handleFiles(fileList: FileList | null) {
@@ -1047,6 +1319,100 @@ import { SITE } from '../config/site';
 
     // Bind events
     backBtn?.addEventListener('click', () => backToWall(true, false));
+
+    selectBtn?.addEventListener('click', () => {
+      if (isSelectionMode) {
+        exitSelectionMode();
+      } else {
+        enterSelectionMode();
+      }
+    });
+
+    batchCancelBtn?.addEventListener('click', () => exitSelectionMode());
+
+    batchSelectAllBtn?.addEventListener('click', () => {
+      if (albumPhotos.length === 0) return;
+      const allSelected = albumPhotos.every((p) => selectedKeys.has(p.key));
+      if (allSelected) {
+        selectedKeys.clear();
+      } else {
+        for (const p of albumPhotos) selectedKeys.add(p.key);
+      }
+      updateBatchBar();
+      syncCardSelectionVisuals();
+    });
+
+    batchMoveBtn?.addEventListener('click', () => {
+      const items = albumPhotos
+        .filter((p) => selectedKeys.has(p.key))
+        .map((p) => ({ key: p.key, thumbKey: p.thumbKey }));
+      openMoveDialog(items, false);
+    });
+
+    moveDialogClose?.addEventListener('click', () => moveDialog?.close());
+    moveCancelBtn?.addEventListener('click', () => moveDialog?.close());
+    moveDialog?.addEventListener('click', (e) => {
+      if (e.target === moveDialog) moveDialog.close();
+    });
+
+    moveForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = getSavedToken();
+      if (!token) {
+        moveDialog?.close();
+        syncUploadDialogView();
+        uploadDialog?.showModal();
+        return;
+      }
+
+      const targetAlbum = (moveAlbumInput?.value || '').trim();
+      if (!targetAlbum || pendingMoveItems.length === 0) return;
+
+      if (moveError) moveError.classList.add('hidden');
+      if (moveSubmitBtn) {
+        moveSubmitBtn.disabled = true;
+        moveSubmitBtn.textContent = '转移中...';
+      }
+
+      try {
+        await callManageApi(token, {
+          action: 'move',
+          targetAlbum,
+          items: pendingMoveItems,
+        });
+
+        moveDialog?.close();
+        pendingMoveItems = [];
+        exitSelectionMode();
+        cachedAlbums = null;
+
+        if (currentAlbum) {
+          await fetchAlbumPage(currentAlbum, 1, true, true);
+        } else {
+          await loadAlbumWall(true);
+        }
+      } catch (err) {
+        if (moveError) {
+          moveError.textContent = err instanceof Error ? err.message : '转移失败';
+          moveError.classList.remove('hidden');
+        }
+        if ((err as { status?: number }).status === 401) {
+          saveToken('');
+          syncAdminControls();
+        }
+      } finally {
+        if (moveSubmitBtn) {
+          moveSubmitBtn.disabled = false;
+          moveSubmitBtn.textContent = '确认转移';
+        }
+      }
+    });
+
+    lightboxMove?.addEventListener('click', () => {
+      if (activeLightboxIndex < 0 || activeLightboxIndex >= activeLightboxPhotos.length) return;
+      const photo = activeLightboxPhotos[activeLightboxIndex];
+      openMoveDialog([{ key: photo.key, thumbKey: photo.thumbKey }], true);
+    });
 
     loadMoreBtn?.addEventListener('click', () => {
       if (!currentAlbum || !hasMoreInAlbum || isLoadingMore) return;
@@ -1186,7 +1552,7 @@ import { SITE } from '../config/site';
     };
     window.addEventListener('popstate', activeRouteHandler);
 
-    syncLightboxDeleteVisibility();
+    syncAdminControls();
     const initialAlbum = getAlbumFromUrl();
     if (initialAlbum) {
       openAlbum(initialAlbum, false, false);
