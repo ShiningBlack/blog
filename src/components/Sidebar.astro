@@ -89,6 +89,7 @@ const pathname = Astro.url.pathname;
     </a>
     <a
       href="/"
+      data-astro-prefetch="load"
       class="font-serif-title text-[clamp(25px,1.9vw,31px)] font-bold tracking-wide text-[var(--heading)] transition-colors hover:text-[var(--link)]"
     >
       {SITE.title}
@@ -115,6 +116,7 @@ const pathname = Astro.url.pathname;
         return (
           <a
             href={item.href}
+            data-astro-prefetch="load"
             class={`group relative flex items-center justify-center gap-2.5 px-5 py-1.5 text-[0.98rem] tracking-wide transition-colors ${
               isActive
                 ? 'font-semibold text-[var(--link)]'

@@ -61,7 +61,8 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
       />
     </noscript>
     <ClientRouter />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="canonical" href={canonicalURL.toString()} />
     <link
       rel="alternate"
@@ -158,6 +159,12 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
     </script>
   </head>
   <body>
+    <div
+      id="route-progress-bar"
+      transition:persist="route-progress"
+      class="fixed top-0 left-0 z-[100] h-[2px] w-0 bg-[var(--link)] pointer-events-none opacity-0 transition-[width,opacity] duration-200"
+      aria-hidden="true"
+    />
     <Sidebar />
 
     <div class="site-main">
@@ -181,6 +188,50 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
           const expandBtn = document.getElementById('sidebar-expand-btn');
           if (expandBtn) expandBtn.classList.toggle('lg:inline-flex', collapsed);
         } catch (_) {}
+
+        const win = window as Window & { __sbRouteProgressBound?: boolean };
+        if (!win.__sbRouteProgressBound) {
+          win.__sbRouteProgressBound = true;
+          let progressTimer: number | undefined;
+
+          const getBar = () => document.getElementById('route-progress-bar');
+
+          document.addEventListener('astro:before-preparation', () => {
+            const bar = getBar();
+            if (!bar) return;
+            if (progressTimer) window.clearTimeout(progressTimer);
+            bar.style.transition = 'width 0.18s ease-out, opacity 0.12s ease';
+            bar.style.opacity = '1';
+            bar.style.width = '32%';
+            progressTimer = window.setTimeout(() => {
+              const current = getBar();
+              if (current && current.style.opacity === '1') {
+                current.style.transition = 'width 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.12s ease';
+                current.style.width = '78%';
+              }
+            }, 90);
+          });
+
+          const finishProgress = () => {
+            const bar = getBar();
+            if (!bar) return;
+            if (progressTimer) window.clearTimeout(progressTimer);
+            if (bar.style.opacity !== '1' && bar.style.width === '0px') return;
+            bar.style.transition = 'width 0.14s ease-out, opacity 0.22s ease 0.08s';
+            bar.style.width = '100%';
+            bar.style.opacity = '0';
+            progressTimer = window.setTimeout(() => {
+              const current = getBar();
+              if (current) {
+                current.style.transition = 'none';
+                current.style.width = '0%';
+              }
+            }, 260);
+          };
+
+          document.addEventListener('astro:after-swap', finishProgress);
+          document.addEventListener('astro:page-load', finishProgress);
+        }
 
         const blocks = document.querySelectorAll<HTMLPreElement>('.prose pre');
         blocks.forEach((pre) => {
