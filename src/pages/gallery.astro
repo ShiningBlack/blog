@@ -422,8 +422,29 @@ import { SITE } from '../config/site';
   }
 
   const TOKEN_STORAGE_KEY = 'sb-gallery-token';
+  const DIRTY_STORAGE_KEY = 'sb-gallery-dirty-ts';
+  const DIRTY_TTL_MS = 10 * 60 * 1000;
   const PAGE_SIZE = 24;
   const UPLOAD_CONCURRENCY = 3;
+
+  function markGalleryMutated() {
+    try {
+      sessionStorage.setItem(DIRTY_STORAGE_KEY, String(Date.now()));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function shouldBypassCache(): boolean {
+    try {
+      const raw = sessionStorage.getItem(DIRTY_STORAGE_KEY);
+      if (!raw) return false;
+      const ts = Number.parseInt(raw, 10);
+      return Number.isFinite(ts) && Date.now() - ts < DIRTY_TTL_MS;
+    } catch {
+      return false;
+    }
+  }
 
   let activeLightboxPhotos: GalleryPhoto[] = [];
   let activeLightboxIndex = -1;
@@ -678,7 +699,6 @@ import { SITE } from '../config/site';
     let isSelectionMode = false;
     const selectedKeys = new Set<string>();
     let pendingMoveItems: Array<{ key: string; thumbKey: string | null }> = [];
-    let moveSourceFromLightbox = false;
 
     const currentYear = new Date().getFullYear();
     if (albumInput && !albumInput.value) {
@@ -801,7 +821,6 @@ import { SITE } from '../config/site';
     ) {
       if (items.length === 0) return;
       pendingMoveItems = items;
-      moveSourceFromLightbox = fromLightbox;
       if (moveSummary) {
         moveSummary.textContent = `将选中的 ${items.length} 张照片转移到指定相册（可直接输入新相册名创建）。`;
       }
@@ -1034,7 +1053,8 @@ import { SITE } from '../config/site';
       if (statsEl) statsEl.textContent = '正在加载相册...';
 
       try {
-        const url = refresh
+        const bypass = refresh || shouldBypassCache();
+        const url = bypass
           ? `/api/gallery?mode=albums&refresh=1&_=${Date.now()}`
           : '/api/gallery?mode=albums';
         const res = await fetch(url);
@@ -1094,12 +1114,13 @@ import { SITE } from '../config/site';
       }
 
       try {
+        const bypass = refresh || shouldBypassCache();
         const params = new URLSearchParams({
           album: albumName,
           page: String(page),
           limit: String(PAGE_SIZE),
         });
-        if (refresh) {
+        if (bypass) {
           params.set('refresh', '1');
           params.set('_', String(Date.now()));
         }
@@ -1312,6 +1333,7 @@ import { SITE } from '../config/site';
       isUploading = false;
       if (fileInput) fileInput.value = '';
       if (succeeded > 0) {
+        markGalleryMutated();
         cachedAlbums = null;
         openAlbum(album, currentAlbum !== album, true);
       }
@@ -1384,6 +1406,7 @@ import { SITE } from '../config/site';
         moveDialog?.close();
         pendingMoveItems = [];
         exitSelectionMode();
+        markGalleryMutated();
         cachedAlbums = null;
 
         if (currentAlbum) {
@@ -1528,6 +1551,7 @@ import { SITE } from '../config/site';
           renderLightboxCurrent();
         }
 
+        markGalleryMutated();
         cachedAlbums = null;
         if (currentAlbum) {
           await fetchAlbumPage(currentAlbum, 1, true, true);

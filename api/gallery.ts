@@ -257,10 +257,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const isRefresh = req.query.refresh === '1';
-  res.setHeader(
-    'Cache-Control',
-    isRefresh ? 'no-store' : 'public, s-maxage=120, stale-while-revalidate=600',
-  );
+  if (isRefresh) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('CDN-Cache-Control', 'no-store');
+  } else {
+    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
+  }
 
   const cfg = getR2Config();
   if (!cfg) {
