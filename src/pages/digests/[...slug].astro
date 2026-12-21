@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import TOC from '../../components/TOC.astro';
+import ShareActions from '../../components/ShareActions.astro';
 import Comments from '../../components/Comments.astro';
 import { SITE } from '../../config/site';
 import { formatDotDate, getReadingStats } from '../../utils/blog';
@@ -30,6 +31,7 @@ const { item, prevItem, nextItem } = Astro.props;
 const { Content, headings } = await render(item);
 const stats = getReadingStats(item.body);
 const { title, author, source, category, description, pubDate, cover } = item.data;
+const permalink = new URL(`/digests/${item.id}/`, SITE.url).toString();
 ---
 
 <BaseLayout
@@ -86,6 +88,8 @@ const { title, author, source, category, description, pubDate, cover } = item.da
     <div class="prose mt-9">
       <Content />
     </div>
+
+    <ShareActions title={title} url={permalink} author={author} kind="digest" />
   </article>
 
   <TOC headings={headings} />

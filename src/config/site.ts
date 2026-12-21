@@ -32,4 +32,9 @@ export const SITE = {
     mapping: 'pathname',
     lang: 'zh-CN',
   },
+  analytics: {
+    cloudflareToken: import.meta.env.PUBLIC_CF_BEACON_TOKEN || '',
+    umamiWebsiteId: import.meta.env.PUBLIC_UMAMI_WEBSITE_ID || '',
+    umamiScriptUrl: import.meta.env.PUBLIC_UMAMI_SCRIPT_URL || 'https://cloud.umami.is/script.js',
+  },
 } as const;

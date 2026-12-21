@@ -1,0 +1,108 @@
+---
+import { Bookmark, Share2, Smartphone } from 'lucide-astro';
+import { SITE } from '../config/site';
+
+interface Props {
+  title: string;
+  url: string;
+  author?: string;
+  kind?: 'blog' | 'digest';
+}
+
+const { title, url, author, kind = 'blog' } = Astro.props;
+const shareText = `《${title}》${author ? `（${author}）` : ''} - ${SITE.title}\n${url}`;
+const markdownText = `[${title}${author ? ` · ${author}` : ''}](${url})`;
+---
+
+<div
+  class="share-actions mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-6"
+  data-share-title={title}
+  data-share-url={url}
+  data-share-text={shareText}
+  data-markdown-text={markdownText}
+>
+  <span class="text-xs text-[var(--muted)]">
+    觉得不错？欢迎分享这篇{kind === 'digest' ? '文摘' : '文章'}
+  </span>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <button
+      type="button"
+      data-copy-kind="share"
+      class="inline-flex items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--content-bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+    >
+      <Share2 class="h-3.5 w-3.5" />
+      <span data-label>复制分享链接</span>
+    </button>
+
+    <button
+      type="button"
+      data-copy-kind="markdown"
+      class="inline-flex items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--content-bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+    >
+      <Bookmark class="h-3.5 w-3.5" />
+      <span data-label>Markdown 书签</span>
+    </button>
+
+    <button
+      type="button"
+      data-native-share
+      class="hidden items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--content-bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+    >
+      <Smartphone class="h-3.5 w-3.5" />
+      <span>系统分享</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  function initShareActions() {
+    const containers = document.querySelectorAll<HTMLElement>('.share-actions');
+    containers.forEach((box) => {
+      if (box.dataset.shareBound === '1') return;
+      box.dataset.shareBound = '1';
+
+      const title = box.dataset.shareTitle || document.title;
+      const url = box.dataset.shareUrl || window.location.href;
+      const shareText = box.dataset.shareText || `${title}\n${url}`;
+      const markdownText = box.dataset.markdownText || `[${title}](${url})`;
+
+      box.querySelectorAll<HTMLButtonElement>('[data-copy-kind]').forEach((btn) => {
+        const labelEl = btn.querySelector<HTMLElement>('[data-label]');
+        const defaultText = labelEl?.textContent || '';
+        let timer: number | undefined;
+
+        btn.addEventListener('click', async () => {
+          const payload = btn.dataset.copyKind === 'markdown' ? markdownText : shareText;
+          try {
+            await navigator.clipboard.writeText(payload);
+            if (labelEl) labelEl.textContent = '已复制 ✓';
+            btn.classList.add('border-[var(--link)]', 'text-[var(--link)]');
+          } catch {
+            if (labelEl) labelEl.textContent = '复制失败';
+          }
+          if (timer) window.clearTimeout(timer);
+          timer = window.setTimeout(() => {
+            if (labelEl) labelEl.textContent = defaultText;
+            btn.classList.remove('border-[var(--link)]', 'text-[var(--link)]');
+          }, 1800);
+        });
+      });
+
+      const nativeBtn = box.querySelector<HTMLButtonElement>('[data-native-share]');
+      if (nativeBtn && typeof navigator.share === 'function') {
+        nativeBtn.classList.remove('hidden');
+        nativeBtn.classList.add('inline-flex');
+        nativeBtn.addEventListener('click', async () => {
+          try {
+            await navigator.share({ title, url });
+          } catch {
+            // user cancelled
+          }
+        });
+      }
+    });
+  }
+
+  document.addEventListener('astro:page-load', initShareActions);
+</script>

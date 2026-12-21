@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import TOC from '../../components/TOC.astro';
+import ShareActions from '../../components/ShareActions.astro';
 import Comments from '../../components/Comments.astro';
 import { SITE } from '../../config/site';
 import { formatDotDate, getReadingStats, isPublished, sortPosts } from '../../utils/blog';
@@ -80,6 +81,8 @@ const permalink = new URL(`/blog/${post.id}/`, SITE.url).toString();
     <div class="prose mt-9">
       <Content />
     </div>
+
+    <ShareActions title={title} url={permalink} kind="blog" />
 
     {
       updatedDate && (

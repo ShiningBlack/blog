@@ -83,6 +83,28 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
 
+    {
+      !import.meta.env.DEV && SITE.analytics.cloudflareToken && (
+        <script
+          is:inline
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={JSON.stringify({ token: SITE.analytics.cloudflareToken, spa: true })}
+        />
+      )
+    }
+
+    {
+      !import.meta.env.DEV && SITE.analytics.umamiWebsiteId && (
+        <script
+          is:inline
+          defer
+          src={SITE.analytics.umamiScriptUrl}
+          data-website-id={SITE.analytics.umamiWebsiteId}
+        />
+      )
+    }
+
     <script is:inline>
       (function () {
         function applyPrefs(doc) {
