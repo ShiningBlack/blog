@@ -1,0 +1,189 @@
+---
+import { getCollection } from 'astro:content';
+import { ArrowRight } from 'lucide-astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { formatDotDate, getReadingStats } from '../../utils/blog';
+
+const allDigests = (
+  await getCollection('digests', (entry) => (import.meta.env.DEV ? true : !entry.data.draft))
+).sort((a, b) => {
+  if (Boolean(a.data.pinned) !== Boolean(b.data.pinned)) {
+    return a.data.pinned ? -1 : 1;
+  }
+  return b.data.pubDate.valueOf() - a.data.pubDate.valueOf();
+});
+
+const categories = ['全部', ...Array.from(new Set(allDigests.map((d) => d.data.category)))];
+---
+
+<BaseLayout title={`文摘 | ${SITE.title}`} description="诗词名赋与经典文摘收藏">
+  <header class="pb-7 border-b border-[var(--line)]">
+    <h1 class="font-serif-title text-[clamp(26px,2vw,32px)] font-bold tracking-tight text-[var(--heading)]">
+      文摘
+    </h1>
+    <p class="mt-2 text-sm text-[var(--muted)]">
+      诗词名赋与经典摘录（共 {allDigests.length} 篇）
+    </p>
+  </header>
+
+  {
+    categories.length > 1 && (
+      <nav aria-label="文摘分类筛选" class="mt-5 flex flex-wrap items-center gap-2">
+        {categories.map((cat, idx) => (
+          <button
+            type="button"
+            data-digest-filter={cat}
+            class={`digest-filter-btn rounded-full border px-3.5 py-1 text-xs transition-colors cursor-pointer ${
+              idx === 0
+                ? 'border-[var(--link)] bg-[var(--accent-soft)] font-semibold text-[var(--link)]'
+                : 'border-[var(--line)] text-[var(--text)] hover:border-[var(--link)] hover:text-[var(--link)]'
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
+      </nav>
+    )
+  }
+
+  <section class="mt-3">
+    {
+      allDigests.length > 0 ? (
+        <div>
+          {allDigests.map((item, idx) => {
+            const { title, author, source, category, description, pubDate, cover, pinned, draft } =
+              item.data;
+            const stats = getReadingStats(item.body);
+            const showDesc = Boolean(description && description.trim() !== title.trim());
+            return (
+              <article
+                data-digest-card
+                data-category={category}
+                class="group border-b border-[var(--line)] py-6"
+              >
+                <div
+                  class={
+                    cover
+                      ? 'grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_28%] sm:gap-7 items-center'
+                      : ''
+                  }
+                >
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)]">
+                      <span class={`facet-marker facet-${idx % 5}`} aria-hidden="true" />
+                      {pinned && (
+                        <span class="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[0.7rem] font-semibold text-[var(--link)]">
+                          置顶
+                        </span>
+                      )}
+                      {draft && (
+                        <span class="font-semibold text-amber-600 dark:text-amber-400">草稿</span>
+                      )}
+                      <span>{category}</span>
+                      {author && (
+                        <>
+                          <span>·</span>
+                          <span>{author}</span>
+                        </>
+                      )}
+                      {source && (
+                        <>
+                          <span>·</span>
+                          <span>{source}</span>
+                        </>
+                      )}
+                      <span>·</span>
+                      <time datetime={pubDate.toISOString()} class="font-mono tabular-nums">
+                        {formatDotDate(pubDate)}
+                      </time>
+                      <span>·</span>
+                      <span>约 {stats.words} 字</span>
+                    </div>
+
+                    <h2 class="font-serif-title mt-2 text-[clamp(21px,1.5vw,25px)] font-bold leading-snug text-[var(--heading)]">
+                      <a
+                        href={`/digests/${item.id}/`}
+                        class="transition-colors group-hover:text-[var(--link)]"
+                      >
+                        {title}
+                      </a>
+                    </h2>
+
+                    {showDesc && (
+                      <p class="mt-2 text-sm leading-relaxed text-[var(--muted)] line-clamp-2">
+                        {description}
+                      </p>
+                    )}
+
+                    <div class="mt-3.5">
+                      <a
+                        href={`/digests/${item.id}/`}
+                        class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--link)] transition-colors hover:text-[var(--focus)]"
+                      >
+                        <span>品读全文</span>
+                        <ArrowRight class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                      </a>
+                    </div>
+                  </div>
+
+                  {cover && (
+                    <a
+                      href={`/digests/${item.id}/`}
+                      class="block overflow-hidden rounded-[3px] border border-[var(--line)] bg-[var(--field-bg)] aspect-video"
+                    >
+                      <img
+                        src={cover}
+                        alt={title}
+                        loading="lazy"
+                        class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    </a>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <p class="py-10 text-sm text-[var(--muted)]">
+          暂无收录的诗词名赋，前往
+          <a href="/admin/" class="mx-1 text-[var(--link)] underline underline-offset-4">
+            写作后台
+          </a>
+          添加第一篇文摘吧。
+        </p>
+      )
+    }
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  function initDigestFilters() {
+    const btns = Array.from(document.querySelectorAll('.digest-filter-btn'));
+    const cards = Array.from(document.querySelectorAll('[data-digest-card]'));
+    if (btns.length === 0 || cards.length === 0) return;
+
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const selected = btn.getAttribute('data-digest-filter') || '全部';
+        btns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('border-[var(--link)]', active);
+          b.classList.toggle('bg-[var(--accent-soft)]', active);
+          b.classList.toggle('font-semibold', active);
+          b.classList.toggle('text-[var(--link)]', active);
+          b.classList.toggle('border-[var(--line)]', !active);
+          b.classList.toggle('text-[var(--text)]', !active);
+        });
+
+        cards.forEach((card) => {
+          const match = selected === '全部' || card.getAttribute('data-category') === selected;
+          card.classList.toggle('hidden', !match);
+        });
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initDigestFilters);
+</script>

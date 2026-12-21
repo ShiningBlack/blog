@@ -1,0 +1,123 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TOC from '../../components/TOC.astro';
+import Comments from '../../components/Comments.astro';
+import { SITE } from '../../config/site';
+import { formatDotDate, getReadingStats } from '../../utils/blog';
+
+export async function getStaticPaths() {
+  const digests = (
+    await getCollection('digests', (entry) => (import.meta.env.DEV ? true : !entry.data.draft))
+  ).sort((a, b) => {
+    if (Boolean(a.data.pinned) !== Boolean(b.data.pinned)) {
+      return a.data.pinned ? -1 : 1;
+    }
+    return b.data.pubDate.valueOf() - a.data.pubDate.valueOf();
+  });
+
+  return digests.map((item, index) => ({
+    params: { slug: item.id },
+    props: {
+      item,
+      prevItem: index < digests.length - 1 ? digests[index + 1] : null,
+      nextItem: index > 0 ? digests[index - 1] : null,
+    },
+  }));
+}
+
+const { item, prevItem, nextItem } = Astro.props;
+const { Content, headings } = await render(item);
+const stats = getReadingStats(item.body);
+const { title, author, source, category, description, pubDate, cover } = item.data;
+---
+
+<BaseLayout
+  title={`${title} | 文摘 | ${SITE.title}`}
+  description={description || title}
+  image={cover}
+  type="article"
+  narrow={true}
+>
+  <article data-pagefind-body>
+    <header class="pb-8 border-b border-[var(--line)]">
+      <a href="/digests" class="text-xs text-[var(--muted)] hover:text-[var(--link)] transition-colors">
+        ← 全部文摘
+      </a>
+
+      <div class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)]">
+        <span class="facet-marker facet-2" aria-hidden="true" />
+        <span>{category}</span>
+        {author && (
+          <>
+            <span>·</span>
+            <span>{author}</span>
+          </>
+        )}
+        {source && (
+          <>
+            <span>·</span>
+            <span>{source}</span>
+          </>
+        )}
+        <span>·</span>
+        <time datetime={pubDate.toISOString()} class="font-mono tabular-nums">
+          {formatDotDate(pubDate)}
+        </time>
+        <span>·</span>
+        <span>{stats.words} 字</span>
+      </div>
+
+      <h1 class="font-serif-title mt-3 text-[clamp(26px,2.1vw,34px)] font-bold leading-[1.45] text-[var(--heading)]">
+        {title}
+      </h1>
+
+      {
+        cover && (
+          <img
+            src={cover}
+            alt={title}
+            class="mt-7 aspect-video w-full rounded border border-[var(--line)] bg-[var(--field-bg)] object-cover"
+          />
+        )
+      }
+    </header>
+
+    <div class="prose mt-9">
+      <Content />
+    </div>
+  </article>
+
+  <TOC headings={headings} />
+
+  {
+    (prevItem || nextItem) && (
+      <nav
+        aria-label="上下篇文摘"
+        class="mt-12 flex flex-col sm:flex-row justify-between gap-4 border-t border-[var(--line)] pt-7 text-sm"
+      >
+        {prevItem ? (
+          <a
+            href={`/digests/${prevItem.id}/`}
+            class="text-[var(--link)] hover:text-[var(--focus)] transition-colors"
+          >
+            ← {prevItem.data.title}
+          </a>
+        ) : (
+          <span />
+        )}
+
+        {nextItem && (
+          <a
+            href={`/digests/${nextItem.id}/`}
+            class="text-right text-[var(--link)] hover:text-[var(--focus)] transition-colors"
+          >
+            {nextItem.data.title} →
+          </a>
+        )}
+      </nav>
+    )
+  }
+
+  <Comments />
+</BaseLayout>

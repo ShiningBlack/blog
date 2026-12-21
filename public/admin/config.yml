@@ -50,6 +50,26 @@ collections:
       - { label: "草稿 (不公开)", name: "draft", widget: "boolean", default: false, required: false }
       - { label: "正文 (Markdown)", name: "body", widget: "markdown", required: true }
 
+  - name: "digests"
+    label: "文摘（诗词名赋）"
+    label_singular: "文摘"
+    folder: "src/content/digests"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    summary: "{{title}} ({{category}})"
+    sortable_fields: ["pubDate", "title"]
+    fields:
+      - { label: "篇名", name: "title", widget: "string", required: true }
+      - { label: "原作者 / 朝代", name: "author", widget: "string", required: false }
+      - { label: "出处 / 典籍", name: "source", widget: "string", required: false }
+      - { label: "分类", name: "category", widget: "select", options: ["诗词", "名赋", "古文", "蒙学", "随录"], default: "诗词", required: true }
+      - { label: "简评 / 导语", name: "description", widget: "text", required: false }
+      - { label: "收录时间", name: "pubDate", widget: "datetime", format: "YYYY-MM-DD HH:mm:ss", date_format: "YYYY-MM-DD", time_format: "HH:mm:ss", required: true }
+      - { label: "封面图", name: "cover", widget: "image", required: false }
+      - { label: "置顶", name: "pinned", widget: "boolean", default: false, required: false }
+      - { label: "草稿 (不公开)", name: "draft", widget: "boolean", default: false, required: false }
+      - { label: "正文 (Markdown)", name: "body", widget: "markdown", required: true }
+
   - name: "projects"
     label: "项目展示"
     label_singular: "项目"

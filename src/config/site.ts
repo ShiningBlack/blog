@@ -15,6 +15,7 @@ export const SITE = {
   repo: 'ShiningBlack/blog',
   nav: [
     { label: '首页', href: '/' },
+    { label: '文摘', href: '/digests' },
     { label: '归档', href: '/archives' },
     { label: '分类', href: '/categories' },
     { label: '标签', href: '/tags' },

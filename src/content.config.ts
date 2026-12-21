@@ -74,4 +74,25 @@ const friends = defineCollection({
   }),
 });
 
-export const collections = { blog, projects, pages, friends };
+const digests = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/digests' }),
+  schema: z.object({
+    title: z.string(),
+    author: optionalString,
+    source: optionalString,
+    category: z.preprocess(
+      (val) => (val === '' || val === null || val === undefined ? '诗词名赋' : val),
+      z.string(),
+    ),
+    description: z.preprocess(
+      (val) => (val === null || val === undefined ? '' : val),
+      z.string(),
+    ),
+    pubDate: z.coerce.date(),
+    cover: optionalString,
+    pinned: z.preprocess((val) => Boolean(val), z.boolean()).default(false),
+    draft: z.preprocess((val) => Boolean(val), z.boolean()).default(false),
+  }),
+});
+
+export const collections = { blog, digests, projects, pages, friends };
