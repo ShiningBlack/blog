@@ -13,7 +13,9 @@ export async function GET(context: APIContext) {
     items: posts.map((post) => ({
       title: post.data.title,
       pubDate: post.data.pubDate,
-      description: post.data.description,
+      description: post.data.password
+        ? '该文章已加密，请访问网页输入密码阅读。'
+        : post.data.description,
       link: `/blog/${post.id}/`,
     })),
   });

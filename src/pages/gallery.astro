@@ -30,6 +30,15 @@ import { SITE } from '../config/site';
     <div class="flex shrink-0 items-center gap-2">
       <button
         type="button"
+        id="gallery-lock-btn"
+        class="hidden items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--content-bg)] px-3 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+      >
+        <Lock class="h-3.5 w-3.5" />
+        <span>相册密码</span>
+      </button>
+
+      <button
+        type="button"
         id="gallery-select-btn"
         class="hidden items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--content-bg)] px-3 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
       >
@@ -77,6 +86,41 @@ import { SITE } from '../config/site';
 
   <!-- View 1: Album Cover Wall -->
   <div id="gallery-album-grid" class="hidden mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+  <!-- Locked Album Password Unlock Panel -->
+  <section
+    id="gallery-unlock-panel"
+    class="hidden mt-8 rounded-[4px] border border-[var(--line)] bg-[var(--field-bg)] px-6 py-9 text-center"
+  >
+    <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--link)]">
+      <Lock class="h-5 w-5" />
+    </div>
+    <h2 class="font-serif-title mt-4 text-lg font-bold text-[var(--heading)]">该相册已加密</h2>
+    <p id="gallery-unlock-hint" class="mt-1.5 text-xs text-[var(--muted)]">
+      请输入访问密码以查看相册内容
+    </p>
+
+    <form id="gallery-unlock-form" class="mx-auto mt-5 flex max-w-xs items-center gap-2">
+      <input
+        id="gallery-unlock-input"
+        type="password"
+        placeholder="输入相册密码..."
+        autocomplete="off"
+        required
+        class="min-w-0 flex-1 rounded border border-[var(--line)] bg-[var(--content-bg)] px-3 py-2 text-sm text-[var(--heading)] placeholder:text-[var(--muted)] focus:border-[var(--link)] focus:outline-none"
+      />
+      <button
+        type="submit"
+        class="shrink-0 rounded bg-[var(--link)] px-4 py-2 text-xs font-medium text-white transition hover:bg-[var(--focus)] cursor-pointer"
+      >
+        解锁
+      </button>
+    </form>
+
+    <p id="gallery-unlock-error" class="hidden mt-3 text-xs text-red-600 dark:text-red-400">
+      密码不正确，请重试
+    </p>
+  </section>
 
   <!-- Batch Action Bar (Inside Single Album Selection Mode) -->
   <div
@@ -379,6 +423,87 @@ import { SITE } from '../config/site';
       </div>
     </form>
   </dialog>
+
+  <!-- Set / Remove Album Password Dialog -->
+  <dialog
+    id="gallery-lock-dialog"
+    aria-label="设置相册密码"
+    class="m-auto w-[min(94vw,28rem)] border border-[var(--line)] bg-[var(--content-bg)] p-0 text-[var(--text)] shadow-xl backdrop:bg-black/45"
+  >
+    <div class="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
+      <div class="flex items-center gap-2">
+        <Lock class="h-4 w-4 text-[var(--link)]" />
+        <h2 class="font-serif-title text-base font-bold text-[var(--heading)]">相册密码设置</h2>
+      </div>
+      <button
+        type="button"
+        id="lock-dialog-close"
+        aria-label="关闭窗口"
+        class="inline-flex h-7 w-7 items-center justify-center text-[var(--muted)] hover:text-[var(--link)] cursor-pointer"
+      >
+        <X class="h-4 w-4" />
+      </button>
+    </div>
+
+    <form id="album-lock-form" class="p-5 space-y-4">
+      <p id="album-lock-desc" class="text-xs text-[var(--muted)]">
+        为当前相册设置访问密码；访客需输入密码才可浏览照片，管理员凭口令可直接查看。
+      </p>
+
+      <div>
+        <label for="album-lock-password" class="block text-xs font-medium text-[var(--heading)] mb-1.5">
+          访问密码
+        </label>
+        <input
+          id="album-lock-password"
+          type="password"
+          placeholder="输入新密码（留空并点移除可公开）"
+          autocomplete="new-password"
+          class="w-full rounded border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--heading)] placeholder:text-[var(--muted)] focus:border-[var(--link)] focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <label for="album-lock-hint" class="block text-xs font-medium text-[var(--heading)] mb-1.5">
+          密码提示（可选）
+        </label>
+        <input
+          id="album-lock-hint"
+          type="text"
+          placeholder="例如：我们的纪念日"
+          class="w-full rounded border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--heading)] placeholder:text-[var(--muted)] focus:border-[var(--link)] focus:outline-none"
+        />
+      </div>
+
+      <p id="album-lock-error" class="hidden text-xs text-red-600 dark:text-red-400"></p>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button
+          type="button"
+          id="album-lock-remove-btn"
+          class="hidden rounded border border-red-400/40 px-3 py-1.5 text-xs text-red-600 dark:text-red-400 transition hover:bg-red-500/10 cursor-pointer"
+        >
+          移除密码保护
+        </button>
+        <div class="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            id="album-lock-cancel-btn"
+            class="rounded border border-[var(--line)] px-3.5 py-1.5 text-xs text-[var(--muted)] transition hover:text-[var(--heading)] cursor-pointer"
+          >
+            取消
+          </button>
+          <button
+            type="submit"
+            id="album-lock-submit-btn"
+            class="rounded bg-[var(--link)] px-4 py-1.5 text-xs font-medium text-white transition hover:bg-[var(--focus)] disabled:opacity-50 cursor-pointer"
+          >
+            保存密码
+          </button>
+        </div>
+      </div>
+    </form>
+  </dialog>
 </BaseLayout>
 
 <script>
@@ -398,6 +523,8 @@ import { SITE } from '../config/site';
     count: number;
     cover: string;
     latestModified: string;
+    locked?: boolean;
+    hint?: string;
   }
 
   interface AlbumsResponse {
@@ -412,6 +539,9 @@ import { SITE } from '../config/site';
     configured: boolean;
     mode: 'album';
     album: string;
+    locked?: boolean;
+    unlocked?: boolean;
+    hint?: string;
     photos: GalleryPhoto[];
     page: number;
     limit: number;
@@ -422,7 +552,28 @@ import { SITE } from '../config/site';
   }
 
   const TOKEN_STORAGE_KEY = 'sb-gallery-token';
+  const ALBUM_PWD_PREFIX = 'sb-album-pwd-';
   const DIRTY_STORAGE_KEY = 'sb-gallery-dirty-ts';
+
+  function getSavedAlbumPassword(album: string): string {
+    try {
+      return sessionStorage.getItem(`${ALBUM_PWD_PREFIX}${album}`) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function saveAlbumPassword(album: string, pwd: string) {
+    try {
+      if (pwd) {
+        sessionStorage.setItem(`${ALBUM_PWD_PREFIX}${album}`, pwd);
+      } else {
+        sessionStorage.removeItem(`${ALBUM_PWD_PREFIX}${album}`);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
   const DIRTY_TTL_MS = 10 * 60 * 1000;
   const PAGE_SIZE = 24;
   const UPLOAD_CONCURRENCY = 3;
@@ -569,6 +720,8 @@ import { SITE } from '../config/site';
     if (uploadDialog?.open) uploadDialog.close();
     const moveDialog = document.getElementById('gallery-move-dialog') as HTMLDialogElement | null;
     if (moveDialog?.open) moveDialog.close();
+    const lockDialog = document.getElementById('gallery-lock-dialog') as HTMLDialogElement | null;
+    if (lockDialog?.open) lockDialog.close();
     if (activeRouteHandler) {
       window.removeEventListener('popstate', activeRouteHandler);
       activeRouteHandler = null;
@@ -646,7 +799,13 @@ import { SITE } from '../config/site';
     const loadMoreWrap = document.getElementById('gallery-load-more-wrap');
     const loadMoreBtn = document.getElementById('gallery-load-more');
     const manageBtn = document.getElementById('gallery-manage-btn');
+    const lockBtn = document.getElementById('gallery-lock-btn');
     const selectBtn = document.getElementById('gallery-select-btn');
+    const unlockPanel = document.getElementById('gallery-unlock-panel');
+    const unlockHintEl = document.getElementById('gallery-unlock-hint');
+    const unlockForm = document.getElementById('gallery-unlock-form') as HTMLFormElement | null;
+    const unlockInput = document.getElementById('gallery-unlock-input') as HTMLInputElement | null;
+    const unlockError = document.getElementById('gallery-unlock-error');
     const batchBar = document.getElementById('gallery-batch-bar');
     const batchCountEl = document.getElementById('gallery-batch-count');
     const batchSelectAllBtn = document.getElementById('gallery-batch-select-all');
@@ -669,6 +828,16 @@ import { SITE } from '../config/site';
     const moveError = document.getElementById('move-error');
     const moveCancelBtn = document.getElementById('move-cancel-btn');
     const moveSubmitBtn = document.getElementById('move-submit-btn') as HTMLButtonElement | null;
+
+    const lockDialog = document.getElementById('gallery-lock-dialog') as HTMLDialogElement | null;
+    const lockDialogClose = document.getElementById('lock-dialog-close');
+    const albumLockForm = document.getElementById('album-lock-form') as HTMLFormElement | null;
+    const albumLockPassword = document.getElementById('album-lock-password') as HTMLInputElement | null;
+    const albumLockHint = document.getElementById('album-lock-hint') as HTMLInputElement | null;
+    const albumLockError = document.getElementById('album-lock-error');
+    const albumLockRemoveBtn = document.getElementById('album-lock-remove-btn');
+    const albumLockCancelBtn = document.getElementById('album-lock-cancel-btn');
+    const albumLockSubmitBtn = document.getElementById('album-lock-submit-btn') as HTMLButtonElement | null;
 
     const uploadDialog = document.getElementById('gallery-upload-dialog') as HTMLDialogElement | null;
     const uploadClose = document.getElementById('upload-dialog-close');
@@ -697,6 +866,8 @@ import { SITE } from '../config/site';
     let isLoadingMore = false;
     let isUploading = false;
     let isSelectionMode = false;
+    let currentAlbumLocked = false;
+    let currentAlbumHint = '';
     const selectedKeys = new Set<string>();
     let pendingMoveItems: Array<{ key: string; thumbKey: string | null }> = [];
 
@@ -734,10 +905,16 @@ import { SITE } from '../config/site';
 
     function syncAdminControls() {
       const hasToken = Boolean(getSavedToken());
-      const showSelect = hasToken && Boolean(currentAlbum);
+      const inAlbum = Boolean(currentAlbum);
+      const showSelect = hasToken && inAlbum && albumPhotos.length > 0;
+      const showLock = hasToken && inAlbum;
       if (selectBtn) {
         selectBtn.classList.toggle('hidden', !showSelect);
         selectBtn.classList.toggle('inline-flex', showSelect);
+      }
+      if (lockBtn) {
+        lockBtn.classList.toggle('hidden', !showLock);
+        lockBtn.classList.toggle('inline-flex', showLock);
       }
       if (!showSelect && isSelectionMode) {
         exitSelectionMode();
@@ -875,14 +1052,22 @@ import { SITE } from '../config/site';
       const thumbWrap = document.createElement('div');
       thumbWrap.className = 'aspect-[4/3] w-full overflow-hidden bg-[var(--field-bg)]';
 
-      const img = document.createElement('img');
-      img.src = album.cover;
-      img.alt = album.name;
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.className =
-        'h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]';
-      thumbWrap.appendChild(img);
+      if (album.locked || !album.cover) {
+        const lockPlaceholder = document.createElement('div');
+        lockPlaceholder.className =
+          'flex h-full w-full flex-col items-center justify-center gap-2 text-[var(--muted)]';
+        lockPlaceholder.innerHTML = `<svg class="h-7 w-7 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span class="text-xs font-medium">加密相册</span>`;
+        thumbWrap.appendChild(lockPlaceholder);
+      } else {
+        const img = document.createElement('img');
+        img.src = album.cover;
+        img.alt = album.name;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.className =
+          'h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]';
+        thumbWrap.appendChild(img);
+      }
 
       const body = document.createElement('div');
       body.className = 'px-3.5 py-3 flex items-center justify-between gap-2';
@@ -893,7 +1078,7 @@ import { SITE } from '../config/site';
       const title = document.createElement('h2');
       title.className =
         'font-serif-title truncate text-sm font-bold text-[var(--heading)] group-hover:text-[var(--link)] transition-colors';
-      title.textContent = album.name;
+      title.textContent = album.locked ? `🔒 ${album.name}` : album.name;
 
       const dateEl = document.createElement('p');
       dateEl.className = 'mt-0.5 font-mono text-[11px] text-[var(--muted)]';
@@ -1001,6 +1186,7 @@ import { SITE } from '../config/site';
       if (!albumGridEl || !photoGridEl) return;
       photoGridEl.classList.add('hidden');
       photoGridEl.innerHTML = '';
+      unlockPanel?.classList.add('hidden');
       if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
 
       setHeaderForWall(albums.length, totalPhotos);
@@ -1024,10 +1210,13 @@ import { SITE } from '../config/site';
 
     async function loadAlbumWall(refresh = false) {
       currentAlbum = null;
+      currentAlbumLocked = false;
+      currentAlbumHint = '';
       albumPhotos = [];
       currentPage = 0;
       totalInAlbum = 0;
       hasMoreInAlbum = false;
+      unlockPanel?.classList.add('hidden');
       exitSelectionMode();
       syncAdminControls();
 
@@ -1099,10 +1288,14 @@ import { SITE } from '../config/site';
         currentPage = 0;
         totalInAlbum = 0;
         hasMoreInAlbum = false;
+        currentAlbumLocked = false;
+        currentAlbumHint = '';
         photoGridEl.innerHTML = '';
         photoGridEl.classList.add('hidden');
         albumGridEl?.classList.add('hidden');
         albumSkeletonEl?.classList.add('hidden');
+        unlockPanel?.classList.add('hidden');
+        unlockError?.classList.add('hidden');
         photoSkeletonEl?.classList.remove('hidden');
         if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
         hideNotice();
@@ -1125,7 +1318,17 @@ import { SITE } from '../config/site';
           params.set('_', String(Date.now()));
         }
 
-        const res = await fetch(`/api/gallery?${params.toString()}`);
+        const headers: Record<string, string> = {};
+        const adminToken = getSavedToken();
+        if (adminToken) {
+          headers.Authorization = `Bearer ${adminToken}`;
+        }
+        const savedPwd = getSavedAlbumPassword(albumName);
+        if (savedPwd) {
+          headers['x-album-password'] = encodeURIComponent(savedPwd);
+        }
+
+        const res = await fetch(`/api/gallery?${params.toString()}`, { headers });
         const data = (await res.json()) as AlbumPhotosResponse;
 
         if (reset) photoSkeletonEl?.classList.add('hidden');
@@ -1148,6 +1351,28 @@ import { SITE } from '../config/site';
 
         if (currentAlbum !== albumName) return;
 
+        currentAlbumLocked = Boolean(data.locked);
+        currentAlbumHint = data.hint || '';
+
+        if (data.locked && data.unlocked === false) {
+          photoGridEl.classList.add('hidden');
+          if (statsEl) statsEl.textContent = '加密相册 · 需密码访问';
+          if (unlockHintEl) {
+            unlockHintEl.textContent = data.hint
+              ? `请输入访问密码以查看相册内容（提示：${data.hint}）`
+              : '请输入访问密码以查看相册内容';
+          }
+          unlockPanel?.classList.remove('hidden');
+          if (savedPwd) {
+            saveAlbumPassword(albumName, '');
+            unlockError?.classList.remove('hidden');
+          }
+          renderLoadMore();
+          syncAdminControls();
+          return;
+        }
+
+        unlockPanel?.classList.add('hidden');
         const incoming = data.photos || [];
         const startIdx = albumPhotos.length;
         albumPhotos.push(...incoming);
@@ -1341,6 +1566,93 @@ import { SITE } from '../config/site';
 
     // Bind events
     backBtn?.addEventListener('click', () => backToWall(true, false));
+
+    unlockForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentAlbum || !unlockInput) return;
+      const pwd = unlockInput.value;
+      if (!pwd) return;
+      unlockError?.classList.add('hidden');
+      saveAlbumPassword(currentAlbum, pwd);
+      await fetchAlbumPage(currentAlbum, 1, true, true);
+      if (unlockInput) unlockInput.value = '';
+    });
+
+    lockBtn?.addEventListener('click', () => {
+      if (!currentAlbum) return;
+      if (albumLockPassword) albumLockPassword.value = '';
+      if (albumLockHint) albumLockHint.value = currentAlbumHint;
+      if (albumLockError) albumLockError.classList.add('hidden');
+      if (albumLockRemoveBtn) {
+        albumLockRemoveBtn.classList.toggle('hidden', !currentAlbumLocked);
+      }
+      if (lockDialog && !lockDialog.open) {
+        lockDialog.showModal();
+        albumLockPassword?.focus();
+      }
+    });
+
+    lockDialogClose?.addEventListener('click', () => lockDialog?.close());
+    albumLockCancelBtn?.addEventListener('click', () => lockDialog?.close());
+    lockDialog?.addEventListener('click', (e) => {
+      if (e.target === lockDialog) lockDialog.close();
+    });
+
+    async function submitAlbumLock(passwordValue: string, hintValue: string) {
+      const token = getSavedToken();
+      if (!token || !currentAlbum) return;
+      if (albumLockError) albumLockError.classList.add('hidden');
+      if (albumLockSubmitBtn) {
+        albumLockSubmitBtn.disabled = true;
+        albumLockSubmitBtn.textContent = '保存中...';
+      }
+
+      try {
+        await callManageApi(token, {
+          action: 'set-album-password',
+          album: currentAlbum,
+          password: passwordValue,
+          hint: hintValue,
+        });
+        saveAlbumPassword(currentAlbum, '');
+        markGalleryMutated();
+        cachedAlbums = null;
+        lockDialog?.close();
+        await fetchAlbumPage(currentAlbum, 1, true, true);
+      } catch (err) {
+        if (albumLockError) {
+          albumLockError.textContent = err instanceof Error ? err.message : '操作失败';
+          albumLockError.classList.remove('hidden');
+        }
+        if ((err as { status?: number }).status === 401) {
+          saveToken('');
+          syncAdminControls();
+        }
+      } finally {
+        if (albumLockSubmitBtn) {
+          albumLockSubmitBtn.disabled = false;
+          albumLockSubmitBtn.textContent = '保存密码';
+        }
+      }
+    }
+
+    albumLockForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pwd = (albumLockPassword?.value || '').trim();
+      const hint = (albumLockHint?.value || '').trim();
+      if (!pwd) {
+        if (albumLockError) {
+          albumLockError.textContent = '请输入访问密码（若要取消加密，请点击左下角「移除密码保护」）';
+          albumLockError.classList.remove('hidden');
+        }
+        return;
+      }
+      await submitAlbumLock(pwd, hint);
+    });
+
+    albumLockRemoveBtn?.addEventListener('click', async () => {
+      await submitAlbumLock('', '');
+    });
 
     selectBtn?.addEventListener('click', () => {
       if (isSelectionMode) {

@@ -52,7 +52,7 @@ const categories = ['全部', ...Array.from(new Set(allDigests.map((d) => d.data
       allDigests.length > 0 ? (
         <div>
           {allDigests.map((item, idx) => {
-            const { title, author, source, category, description, pubDate, cover, pinned, draft } =
+            const { title, author, source, category, description, pubDate, cover, pinned, draft, password } =
               item.data;
             const stats = getReadingStats(item.body);
             const showDesc = Boolean(description && description.trim() !== title.trim());
@@ -79,6 +79,11 @@ const categories = ['全部', ...Array.from(new Set(allDigests.map((d) => d.data
                       )}
                       {draft && (
                         <span class="font-semibold text-amber-600 dark:text-amber-400">草稿</span>
+                      )}
+                      {password && (
+                        <span class="inline-flex items-center gap-1 rounded-full bg-[var(--field-bg)] border border-[var(--line)] px-2 py-0.5 text-[0.7rem] font-medium text-[var(--muted)]">
+                          🔒 密码保护
+                        </span>
                       )}
                       <span>{category}</span>
                       {author && (

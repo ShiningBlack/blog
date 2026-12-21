@@ -8,7 +8,7 @@ interface Props {
 }
 
 const { post, index = 0 } = Astro.props;
-const { title, description, pubDate, category, cover, pinned, draft } = post.data;
+const { title, description, pubDate, category, cover, pinned, draft, password } = post.data;
 const stats = getReadingStats(post.body);
 const facetClass = `facet-${index % 5}`;
 ---
@@ -30,6 +30,13 @@ const facetClass = `facet-${index % 5}`;
           )
         }
         {draft && <span class="font-semibold text-amber-600 dark:text-amber-400">草稿</span>}
+        {
+          password && (
+            <span class="inline-flex items-center gap-1 rounded-full bg-[var(--field-bg)] border border-[var(--line)] px-2 py-0.5 text-[0.7rem] font-medium text-[var(--muted)]">
+              🔒 密码保护
+            </span>
+          )
+        }
         <a
           href={`/categories/${encodeURIComponent(category)}/`}
           class="transition-colors hover:text-[var(--link)]"

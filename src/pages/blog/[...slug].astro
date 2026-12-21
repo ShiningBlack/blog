@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import TOC from '../../components/TOC.astro';
+import ProtectedContent from '../../components/ProtectedContent.astro';
 import ShareActions from '../../components/ShareActions.astro';
 import Comments from '../../components/Comments.astro';
 import { SITE } from '../../config/site';
@@ -22,12 +23,13 @@ export async function getStaticPaths() {
 const { post, prevPost, nextPost } = Astro.props;
 const { Content, headings } = await render(post);
 const stats = getReadingStats(post.body);
-const { title, description, pubDate, updatedDate, category, tags = [], cover } = post.data;
+const { title, description, pubDate, updatedDate, category, tags = [], cover, password, passwordHint } = post.data;
+const isLocked = Boolean(password);
 const permalink = new URL(`/blog/${post.id}/`, SITE.url).toString();
 ---
 
 <BaseLayout title={`${title} | ${SITE.title}`} description={description} image={cover} type="article" narrow={true}>
-  <article data-pagefind-body>
+  <article data-pagefind-body={isLocked ? undefined : true}>
     <header class="pb-8 border-b border-[var(--line)]">
       <!-- Eyebrow -->
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)]">
@@ -78,9 +80,17 @@ const permalink = new URL(`/blog/${post.id}/`, SITE.url).toString();
       }
     </header>
 
-    <div class="prose mt-9">
-      <Content />
-    </div>
+    {
+      password ? (
+        <ProtectedContent password={password} hint={passwordHint} storageKey={`sb-unlock-blog-${post.id}`}>
+          <Content />
+        </ProtectedContent>
+      ) : (
+        <div class="prose mt-9">
+          <Content />
+        </div>
+      )
+    }
 
     <ShareActions title={title} url={permalink} kind="blog" />
 
@@ -114,7 +124,7 @@ const permalink = new URL(`/blog/${post.id}/`, SITE.url).toString();
     </div>
   </article>
 
-  <TOC headings={headings} />
+  {!isLocked && <TOC headings={headings} />}
 
   {
     (prevPost || nextPost) && (

@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import TOC from '../../components/TOC.astro';
+import ProtectedContent from '../../components/ProtectedContent.astro';
 import ShareActions from '../../components/ShareActions.astro';
 import Comments from '../../components/Comments.astro';
 import { SITE } from '../../config/site';
@@ -30,7 +31,8 @@ export async function getStaticPaths() {
 const { item, prevItem, nextItem } = Astro.props;
 const { Content, headings } = await render(item);
 const stats = getReadingStats(item.body);
-const { title, author, source, category, description, pubDate, cover } = item.data;
+const { title, author, source, category, description, pubDate, cover, password, passwordHint } = item.data;
+const isLocked = Boolean(password);
 const permalink = new URL(`/digests/${item.id}/`, SITE.url).toString();
 ---
 
@@ -41,7 +43,7 @@ const permalink = new URL(`/digests/${item.id}/`, SITE.url).toString();
   type="article"
   narrow={true}
 >
-  <article data-pagefind-body>
+  <article data-pagefind-body={isLocked ? undefined : true}>
     <header class="pb-8 border-b border-[var(--line)]">
       <a href="/digests" class="text-xs text-[var(--muted)] hover:text-[var(--link)] transition-colors">
         ← 全部文摘
@@ -85,14 +87,22 @@ const permalink = new URL(`/digests/${item.id}/`, SITE.url).toString();
       }
     </header>
 
-    <div class="prose mt-9">
-      <Content />
-    </div>
+    {
+      password ? (
+        <ProtectedContent password={password} hint={passwordHint} storageKey={`sb-unlock-digest-${item.id}`}>
+          <Content />
+        </ProtectedContent>
+      ) : (
+        <div class="prose mt-9">
+          <Content />
+        </div>
+      )
+    }
 
     <ShareActions title={title} url={permalink} author={author} kind="digest" />
   </article>
 
-  <TOC headings={headings} />
+  {!isLocked && <TOC headings={headings} />}
 
   {
     (prevItem || nextItem) && (

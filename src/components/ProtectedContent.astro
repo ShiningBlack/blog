@@ -1,0 +1,213 @@
+---
+import { Lock } from 'lucide-astro';
+import { encryptHtml } from '../utils/crypto';
+
+interface Props {
+  password: string;
+  hint?: string;
+  storageKey: string;
+}
+
+const { password, hint, storageKey } = Astro.props;
+const renderedHtml = await Astro.slots.render('default');
+const payload = encryptHtml(renderedHtml, password);
+---
+
+<div
+  class="protected-content-root"
+  data-salt={payload.salt}
+  data-iv={payload.iv}
+  data-cipher={payload.data}
+  data-storage-key={storageKey}
+>
+  <!-- Lock Screen -->
+  <div
+    data-lock-box
+    class="my-8 rounded-[4px] border border-[var(--line)] bg-[var(--field-bg)] px-6 py-8 text-center"
+  >
+    <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--link)]">
+      <Lock class="h-5 w-5" />
+    </div>
+
+    <h2 class="font-serif-title mt-4 text-lg font-bold text-[var(--heading)]">
+      该内容已加密
+    </h2>
+    <p class="mt-1.5 text-xs text-[var(--muted)]">
+      请输入访问密码以解锁阅读全文{hint ? `（提示：${hint}）` : ''}
+    </p>
+
+    <form data-unlock-form class="mx-auto mt-5 flex max-w-xs items-center gap-2">
+      <input
+        type="password"
+        data-password-input
+        placeholder="输入访问密码..."
+        autocomplete="off"
+        required
+        class="min-w-0 flex-1 rounded border border-[var(--line)] bg-[var(--content-bg)] px-3 py-2 text-sm text-[var(--heading)] placeholder:text-[var(--muted)] focus:border-[var(--link)] focus:outline-none"
+      />
+      <button
+        type="submit"
+        class="shrink-0 rounded bg-[var(--link)] px-4 py-2 text-xs font-medium text-white transition hover:bg-[var(--focus)] cursor-pointer"
+      >
+        解锁
+      </button>
+    </form>
+
+    <p data-unlock-error class="hidden mt-3 text-xs text-red-600 dark:text-red-400">
+      密码不正确，请重试
+    </p>
+  </div>
+
+  <!-- Decrypted Prose Container -->
+  <div data-decrypted-prose class="prose mt-9 hidden"></div>
+</div>
+
+<script>
+  function base64ToBytes(b64: string): Uint8Array {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  async function decryptPayload(
+    password: string,
+    saltB64: string,
+    ivB64: string,
+    cipherB64: string,
+  ): Promise<string> {
+    const enc = new TextEncoder();
+    const keyMaterial = await window.crypto.subtle.importKey(
+      'raw',
+      enc.encode(password),
+      'PBKDF2',
+      false,
+      ['deriveKey'],
+    );
+
+    const saltBytes = base64ToBytes(saltB64);
+    const ivBytes = base64ToBytes(ivB64);
+    const cipherBytes = base64ToBytes(cipherB64);
+
+    const aesKey = await window.crypto.subtle.deriveKey(
+      {
+        name: 'PBKDF2',
+        salt: saltBytes.buffer as ArrayBuffer,
+        iterations: 100000,
+        hash: 'SHA-256',
+      },
+      keyMaterial,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['decrypt'],
+    );
+
+    const plainBuffer = await window.crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: ivBytes.buffer as ArrayBuffer },
+      aesKey,
+      cipherBytes.buffer as ArrayBuffer,
+    );
+
+    return new TextDecoder().decode(plainBuffer);
+  }
+
+  function enhanceCodeBlocks(container: HTMLElement) {
+    container.querySelectorAll('pre').forEach((pre) => {
+      if (pre.querySelector('.code-copy-btn')) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'code-copy-btn';
+      btn.textContent = '复制';
+      btn.addEventListener('click', async () => {
+        const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+        try {
+          await navigator.clipboard.writeText(code);
+          btn.textContent = '已复制';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = '复制';
+            btn.classList.remove('copied');
+          }, 1600);
+        } catch {
+          btn.textContent = '复制失败';
+        }
+      });
+      pre.appendChild(btn);
+    });
+  }
+
+  function initProtectedContent() {
+    const roots = document.querySelectorAll<HTMLElement>('.protected-content-root');
+    roots.forEach(async (root) => {
+      if (root.dataset.bound === '1') return;
+      root.dataset.bound = '1';
+
+      const salt = root.dataset.salt || '';
+      const iv = root.dataset.iv || '';
+      const cipher = root.dataset.cipher || '';
+      const storageKey = root.dataset.storageKey || '';
+
+      const lockBox = root.querySelector<HTMLElement>('[data-lock-box]');
+      const form = root.querySelector<HTMLFormElement>('[data-unlock-form]');
+      const input = root.querySelector<HTMLInputElement>('[data-password-input]');
+      const errorEl = root.querySelector<HTMLElement>('[data-unlock-error]');
+      const proseEl = root.querySelector<HTMLElement>('[data-decrypted-prose]');
+
+      if (!lockBox || !form || !input || !proseEl) return;
+
+      async function tryUnlock(pwd: string, isAuto: boolean): Promise<boolean> {
+        try {
+          const html = await decryptPayload(pwd, salt, iv, cipher);
+          proseEl!.innerHTML = html;
+          proseEl!.classList.remove('hidden');
+          lockBox!.classList.add('hidden');
+          enhanceCodeBlocks(proseEl!);
+          try {
+            if (storageKey) sessionStorage.setItem(storageKey, pwd);
+          } catch {
+            // ignore storage errors
+          }
+          return true;
+        } catch {
+          if (isAuto && storageKey) {
+            try {
+              sessionStorage.removeItem(storageKey);
+            } catch {
+              // ignore
+            }
+          } else if (errorEl) {
+            errorEl.classList.remove('hidden');
+          }
+          return false;
+        }
+      }
+
+      if (storageKey) {
+        try {
+          const saved = sessionStorage.getItem(storageKey);
+          if (saved) {
+            const ok = await tryUnlock(saved, true);
+            if (ok) return;
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (errorEl) errorEl.classList.add('hidden');
+        const pwd = input.value;
+        if (!pwd) return;
+        const ok = await tryUnlock(pwd, false);
+        if (!ok) {
+          input.select();
+        }
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initProtectedContent);
+</script>

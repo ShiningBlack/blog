@@ -1,6 +1,14 @@
 import { HeadObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { createR2Client, encodeKeyPath, getR2Config } from './_r2.js';
+import {
+  createR2Client,
+  encodeKeyPath,
+  getAlbumLocks,
+  getR2Config,
+  verifyAdminToken,
+  verifyAlbumPassword,
+  type AlbumLocksMap,
+} from './_r2.js';
 
 const IMAGE_EXT_RE = /\.(webp|jpe?g|png|gif|avif)$/i;
 const UNIQUE_PREFIX_RE = /^\d{13}-[0-9a-f]{4}-/i;
@@ -30,6 +38,8 @@ interface GalleryAlbum {
   count: number;
   cover: string;
   latestModified: string;
+  locked: boolean;
+  hint?: string;
 }
 
 async function listObjects(
@@ -100,6 +110,7 @@ async function handleAlbumsMode(
   client: ReturnType<typeof createR2Client>,
   bucketName: string,
   publicUrl: string,
+  locks: AlbumLocksMap,
 ) {
   const { contents: rootContents, prefixes } = await listObjects(client, bucketName, 'albums/', '/');
 
@@ -138,14 +149,23 @@ async function handleAlbumsMode(
       const newest = sorted[0];
       const newestKey = newest.Key!;
       const relPath = newestKey.slice('albums/'.length);
-      const thumbCandidate = `thumbs/${relPath}`;
-      const hasThumb = await objectExists(client, bucketName, thumbCandidate);
+      const lockEntry = locks[entry.name];
+      const isLocked = Boolean(lockEntry);
+
+      let cover = '';
+      if (!isLocked) {
+        const thumbCandidate = `thumbs/${relPath}`;
+        const hasThumb = await objectExists(client, bucketName, thumbCandidate);
+        cover = `${publicUrl}/${encodeKeyPath(hasThumb ? thumbCandidate : newestKey)}`;
+      }
 
       return {
         name: entry.name,
         count: sorted.length,
-        cover: `${publicUrl}/${encodeKeyPath(hasThumb ? thumbCandidate : newestKey)}`,
+        cover,
         latestModified: newest.LastModified ? newest.LastModified.toISOString() : '',
+        locked: isLocked,
+        hint: lockEntry?.hint || '',
       };
     }),
   );
@@ -176,7 +196,46 @@ async function handleAlbumMode(
   album: string,
   page: number,
   limit: number,
+  locks: AlbumLocksMap,
+  req: VercelRequest,
+  res: VercelResponse,
 ) {
+  const lockEntry = locks[album];
+  if (lockEntry) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('CDN-Cache-Control', 'no-store');
+
+    const isAdmin = verifyAdminToken(req).ok;
+    const rawHeaderPwd = typeof req.headers['x-album-password'] === 'string'
+      ? req.headers['x-album-password']
+      : '';
+    let providedPwd = '';
+    if (rawHeaderPwd) {
+      try {
+        providedPwd = decodeURIComponent(rawHeaderPwd);
+      } catch {
+        providedPwd = rawHeaderPwd;
+      }
+    }
+
+    const isUnlocked = isAdmin || verifyAlbumPassword(providedPwd, lockEntry);
+    if (!isUnlocked) {
+      return {
+        configured: true,
+        mode: 'album' as const,
+        album,
+        locked: true,
+        unlocked: false,
+        hint: lockEntry.hint || '',
+        photos: [],
+        page: 1,
+        limit,
+        total: 0,
+        totalPages: 1,
+        hasMore: false,
+      };
+    }
+  }
   const albumPrefix = `albums/${album}/`;
   const thumbPrefix = `thumbs/${album}/`;
 
@@ -241,6 +300,9 @@ async function handleAlbumMode(
     configured: true,
     mode: 'album' as const,
     album,
+    locked: Boolean(lockEntry),
+    unlocked: true,
+    hint: lockEntry?.hint || '',
     photos,
     page: safePage,
     limit,
@@ -290,6 +352,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const client = createR2Client(cfg);
+    const locks = await getAlbumLocks(client, cfg.bucketName);
 
     if (rawAlbum) {
       const payload = await handleAlbumMode(
@@ -299,11 +362,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         rawAlbum,
         page,
         limit,
+        locks,
+        req,
+        res,
       );
       return res.status(200).json(payload);
     }
 
-    const payload = await handleAlbumsMode(client, cfg.bucketName, cfg.publicUrl);
+    const payload = await handleAlbumsMode(client, cfg.bucketName, cfg.publicUrl, locks);
     return res.status(200).json(payload);
   } catch (err) {
     console.error('Gallery list error:', err);

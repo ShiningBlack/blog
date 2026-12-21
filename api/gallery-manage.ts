@@ -5,8 +5,11 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   createR2Client,
   encodeKeyPath,
+  getAlbumLocks,
   getR2Config,
+  hashAlbumPassword,
   sanitizeSegment,
+  saveAlbumLocks,
   verifyAdminToken,
 } from './_r2.js';
 
@@ -268,6 +271,39 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       failed,
       errors,
     });
+  }
+
+  if (action === 'set-album-password') {
+    const rawAlbum = typeof body.album === 'string' ? body.album.trim() : '';
+    const album = rawAlbum ? sanitizeSegment(rawAlbum, '') : '';
+    if (!album) {
+      return res.status(400).json({ error: '无效的相册名称' });
+    }
+
+    const password = typeof body.password === 'string' ? body.password.trim() : '';
+    const hint = typeof body.hint === 'string' ? body.hint.trim().slice(0, 80) : '';
+
+    try {
+      const locks = await getAlbumLocks(client, cfg.bucketName);
+      if (password) {
+        locks[album] = hashAlbumPassword(password, hint);
+      } else {
+        delete locks[album];
+      }
+      await saveAlbumLocks(client, cfg.bucketName, locks);
+
+      return res.status(200).json({
+        ok: true,
+        album,
+        locked: Boolean(password),
+        hint: password ? hint : '',
+      });
+    } catch (err) {
+      console.error('Set album password error:', err);
+      return res.status(500).json({
+        error: err instanceof Error ? err.message : '保存相册密码失败',
+      });
+    }
   }
 
   return res.status(400).json({ error: 'Unsupported action' });
