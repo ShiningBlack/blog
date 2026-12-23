@@ -785,23 +785,33 @@ import { SITE } from '../config/site';
 
       async function ghRequest(path: string, init: RequestInit = {}) {
         const token = getToken();
+        const headers: Record<string, string> = {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+        };
+        if (init.body) {
+          headers['Content-Type'] = 'application/json';
+        }
         const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
           ...init,
           headers: {
-            Accept: 'application/vnd.github+json',
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
+            ...headers,
             ...(init.headers || {}),
           },
         });
         if (res.status === 401) {
-          setToken('');
-          syncAuthView();
-          throw new Error('GitHub 授权已过期，请重新登录');
+          const err = new Error('GitHub 授权无效或已过期，请重新登录') as Error & { status?: number };
+          err.status = 401;
+          showToast(err.message);
+          throw err;
         }
         if (!res.ok) {
           const errData = (await res.json().catch(() => ({}))) as { message?: string };
-          throw new Error(errData.message || `GitHub API 错误 (${res.status})`);
+          const err = new Error(errData.message || `GitHub API 错误 (${res.status})`) as Error & {
+            status?: number;
+          };
+          err.status = res.status;
+          throw err;
         }
         return res.json();
       }
@@ -1146,7 +1156,7 @@ import { SITE } from '../config/site';
         const folder = COLLECTIONS[activeCol].folder;
 
         try {
-          const items = (await ghRequest(folder)) as Array<{
+          const items = (await ghRequest(`${folder}?ref=${BRANCH}`)) as Array<{
             name: string;
             path: string;
             sha: string;
@@ -1225,6 +1235,11 @@ import { SITE } from '../config/site';
             fileListEl.appendChild(row);
           });
         } catch (err) {
+          const status = (err as { status?: number }).status;
+          if (status === 404) {
+            fileListEl.innerHTML = '<p class="py-8 text-center text-[var(--muted)]">该栏目暂无文件</p>';
+            return;
+          }
           fileListEl.innerHTML = `<p class="py-8 text-center text-red-500">${escapeHtml(
             err instanceof Error ? err.message : '加载失败',
           )}</p>`;
@@ -1420,19 +1435,22 @@ import { SITE } from '../config/site';
           return;
         }
 
+        let handled = false;
         const handleTokenMsg = (raw: unknown) => {
-          if (typeof raw !== 'string') return;
+          if (handled || typeof raw !== 'string') return;
           if (raw.startsWith('authorization:github:success:')) {
             try {
               const payload = JSON.parse(raw.slice('authorization:github:success:'.length)) as {
                 token?: string;
               };
               if (payload.token) {
+                handled = true;
                 setToken(payload.token);
                 syncAuthView();
               }
             } catch {}
           } else if (raw.startsWith('authorization:github:error:')) {
+            handled = true;
             if (authError) {
               authError.textContent = 'GitHub 授权失败，请重试。';
               authError.classList.remove('hidden');
@@ -1456,13 +1474,34 @@ import { SITE } from '../config/site';
         window.addEventListener('message', msgListener);
       });
 
-      patForm?.addEventListener('submit', (e) => {
+      patForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const val = (patInput?.value || '').trim();
         if (!val) return;
-        setToken(val);
-        if (patInput) patInput.value = '';
-        syncAuthView();
+        if (authError) authError.classList.add('hidden');
+        try {
+          const res = await fetch('https://api.github.com/user', {
+            headers: {
+              Accept: 'application/vnd.github+json',
+              Authorization: `Bearer ${val}`,
+            },
+          });
+          if (!res.ok) {
+            if (authError) {
+              authError.textContent = 'Token 无效，请检查后重试';
+              authError.classList.remove('hidden');
+            }
+            return;
+          }
+          setToken(val);
+          if (patInput) patInput.value = '';
+          syncAuthView();
+        } catch {
+          if (authError) {
+            authError.textContent = '网络错误，无法验证 Token';
+            authError.classList.remove('hidden');
+          }
+        }
       });
 
       // Topbar & Drawer Events
@@ -1475,7 +1514,11 @@ import { SITE } from '../config/site';
       document.querySelectorAll<HTMLButtonElement>('.col-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const col = (btn.dataset.col || 'blog') as CollectionName;
-          resetEditor(col);
+          activeCol = col;
+          syncCollectionUI();
+          if (!currentPath && statusText) {
+            statusText.textContent = `新建${COLLECTIONS[col].label}`;
+          }
           loadFileList();
         });
       });

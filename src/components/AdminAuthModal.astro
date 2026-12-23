@@ -260,18 +260,22 @@ import { SITE } from '../config/site';
 
   async function ghContents(path: string, init: RequestInit = {}) {
     const token = getAdminToken();
+    const headers: Record<string, string> = {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${token}`,
+    };
+    if (init.body) {
+      headers['Content-Type'] = 'application/json';
+    }
     const res = await fetch(`https://api.github.com/repos/${ADMIN_REPO}/contents/${path}`, {
       ...init,
       headers: {
-        Accept: 'application/vnd.github+json',
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
+        ...headers,
         ...(init.headers || {}),
       },
     });
     if (res.status === 401) {
-      setAdminToken('');
-      throw new Error('认证已过期，请重新认证');
+      throw new Error('认证无效或已过期，请重新认证');
     }
     return res;
   }
@@ -487,20 +491,23 @@ import { SITE } from '../config/site';
           return;
         }
 
+        let handled = false;
         const handleTokenMsg = (raw: unknown) => {
-          if (typeof raw !== 'string') return;
+          if (handled || typeof raw !== 'string') return;
           if (raw.startsWith('authorization:github:success:')) {
             try {
               const payload = JSON.parse(raw.slice('authorization:github:success:'.length)) as {
                 token?: string;
               };
               if (payload.token) {
+                handled = true;
                 setAdminToken(payload.token);
                 dialog.close();
                 showAdminToast('认证成功');
               }
             } catch {}
           } else if (raw.startsWith('authorization:github:error:')) {
+            handled = true;
             if (errorEl) {
               errorEl.textContent = 'GitHub 授权失败，请重试';
               errorEl.classList.remove('hidden');
@@ -524,14 +531,35 @@ import { SITE } from '../config/site';
         window.addEventListener('message', msgListener);
       });
 
-      patForm?.addEventListener('submit', (e) => {
+      patForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const val = (patInput?.value || '').trim();
         if (!val) return;
-        setAdminToken(val);
-        if (patInput) patInput.value = '';
-        dialog.close();
-        showAdminToast('认证成功');
+        if (errorEl) errorEl.classList.add('hidden');
+        try {
+          const res = await fetch('https://api.github.com/user', {
+            headers: {
+              Accept: 'application/vnd.github+json',
+              Authorization: `Bearer ${val}`,
+            },
+          });
+          if (!res.ok) {
+            if (errorEl) {
+              errorEl.textContent = 'Token 无效，请检查后重试';
+              errorEl.classList.remove('hidden');
+            }
+            return;
+          }
+          setAdminToken(val);
+          if (patInput) patInput.value = '';
+          dialog.close();
+          showAdminToast('认证成功');
+        } catch {
+          if (errorEl) {
+            errorEl.textContent = '网络错误，无法验证 Token';
+            errorEl.classList.remove('hidden');
+          }
+        }
       });
 
       logoutBtn?.addEventListener('click', () => {
