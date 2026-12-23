@@ -1,0 +1,1326 @@
+---
+import '../styles/global.css';
+import {
+  ArrowLeft,
+  Bold,
+  Code,
+  Eye,
+  FileCode2,
+  FolderOpen,
+  Heading2,
+  Heading3,
+  ImagePlus,
+  Italic,
+  Link2,
+  List,
+  LogOut,
+  Moon,
+  PenLine,
+  Plus,
+  Quote,
+  Save,
+  SlidersHorizontal,
+  Sun,
+  Trash2,
+  X,
+} from 'lucide-astro';
+import { SITE } from '../config/site';
+---
+
+<!doctype html>
+<html lang="zh-CN" data-font-size="md" data-font-family="wenkai">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="preconnect" href="https://cdn.bootcdn.net" crossorigin />
+    <link rel="preconnect" href="https://fonts.loli.net" />
+    <link rel="preconnect" href="https://gstatic.loli.net" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://cdn.bootcdn.net/ajax/libs/lxgw-wenkai-screen-webfont/1.7.0/style.min.css"
+      media="print"
+      onload="this.media='all'"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.loli.net/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <title>写作台 | {SITE.title}</title>
+
+    <script is:inline>
+      (function () {
+        try {
+          const savedTheme = localStorage.getItem('theme');
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.classList.toggle(
+            'dark',
+            savedTheme === 'dark' || (!savedTheme && prefersDark),
+          );
+        } catch (_) {}
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen bg-[var(--page-bg)] text-[var(--text)]">
+    <!-- Auth Gate -->
+    <div id="write-auth-gate" class="hidden min-h-screen flex items-center justify-center px-4">
+      <div class="surface-card w-full max-w-md p-8 text-center">
+        <img
+          src={SITE.avatar}
+          alt={SITE.author}
+          class="mx-auto h-16 w-16 rounded-full border border-[var(--line)] object-cover"
+        />
+        <h1 class="font-serif-title mt-4 text-xl font-bold text-[var(--heading)]">
+          {SITE.title} · 沉浸写作台
+        </h1>
+        <p class="mt-2 text-xs leading-relaxed text-[var(--muted)]">
+          单栏专注编辑与预览，支持粘贴/拖拽图片自动转 WebP 上传，保存后直接提交到 GitHub 触发 Vercel 发布。
+        </p>
+
+        <button
+          type="button"
+          id="write-oauth-btn"
+          class="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--link)] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[var(--focus)] cursor-pointer"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .297c-6.63 0-12 5.373-12 12c0 5.303 3.438 9.8 8.205 11.385c.6.113.82-.258.82-.577c0-.285-.01-1.04-.015-2.04c-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729c1.205.084 1.838 1.236 1.838 1.236c1.07 1.835 2.809 1.305 3.495.998c.108-.776.417-1.305.76-1.605c-2.665-.3-5.466-1.332-5.466-5.93c0-1.31.465-2.38 1.235-3.22c-.135-.303-.54-1.523.105-3.176c0 0 1.005-.322 3.3 1.23c.96-.267 1.98-.399 3-.405c1.02.006 2.04.138 3 .405c2.28-1.552 3.285-1.23 3.285-1.23c.645 1.653.24 2.873.12 3.176c.765.84 1.23 1.91 1.23 3.22c0 4.61-2.805 5.625-5.475 5.92c.42.36.81 1.096.81 2.22c0 1.606-.015 2.896-.015 3.286c0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+          </svg>
+          <span>使用 GitHub 登录</span>
+        </button>
+
+        <p id="write-auth-error" class="hidden mt-3 text-xs text-red-600 dark:text-red-400"></p>
+
+        <details class="mt-5 text-left">
+          <summary class="cursor-pointer text-xs text-[var(--muted)] hover:text-[var(--link)] text-center">
+            或使用 GitHub Personal Access Token
+          </summary>
+          <form id="write-pat-form" class="mt-3 flex gap-2">
+            <input
+              id="write-pat-input"
+              type="password"
+              placeholder="ghp_..."
+              class="min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-1.5 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"
+            />
+            <button
+              type="submit"
+              class="shrink-0 rounded-lg border border-[var(--line)] bg-[var(--card-bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+            >
+              进入
+            </button>
+          </form>
+        </details>
+
+        <div class="mt-6 flex items-center justify-center gap-4 text-xs text-[var(--muted)]">
+          <a href="/" class="hover:text-[var(--link)]">← 返回博客</a>
+          <span>·</span>
+          <a href="/admin/" class="hover:text-[var(--link)]">传统后台 (/admin)</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Studio Shell -->
+    <div id="write-studio" class="hidden min-h-screen flex flex-col">
+      <!-- Slim Topbar -->
+      <header class="sticky top-0 z-30 border-b border-[var(--line)] bg-[var(--nav-bg)] backdrop-blur-md">
+        <div class="mx-auto flex h-14 max-w-[1160px] items-center justify-between gap-3 px-4 sm:px-6">
+          <!-- Left Controls -->
+          <div class="flex items-center gap-2">
+            <a
+              href="/"
+              title="返回博客"
+              class="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs text-[var(--muted)] transition hover:bg-[var(--field-bg)] hover:text-[var(--link)]"
+            >
+              <ArrowLeft class="h-3.5 w-3.5" />
+              <span class="hidden sm:inline">博客</span>
+            </a>
+
+            <button
+              type="button"
+              id="write-list-toggle"
+              class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--card-bg)] px-2.5 text-xs font-medium text-[var(--text)] transition hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+            >
+              <FolderOpen class="h-3.5 w-3.5 text-[var(--link)]" />
+              <span id="write-active-col-label">文章</span>
+            </button>
+
+            <button
+              type="button"
+              id="write-new-btn"
+              title="新建内容"
+              class="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--card-bg)] px-2.5 text-xs font-medium text-[var(--text)] transition hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+            >
+              <Plus class="h-3.5 w-3.5" />
+              <span class="hidden sm:inline">新建</span>
+            </button>
+          </div>
+
+          <!-- Center Mode Switch: Edit / Preview (Single Pane) -->
+          <div
+            class="inline-flex rounded-full border border-[var(--line)] bg-[var(--field-bg)] p-0.5"
+            role="tablist"
+            aria-label="编辑与预览切换"
+          >
+            <button
+              type="button"
+              id="mode-edit-btn"
+              class="inline-flex items-center gap-1.5 rounded-full bg-[var(--card-bg)] px-3.5 py-1 text-xs font-semibold text-[var(--link)] shadow-xs transition cursor-pointer"
+            >
+              <PenLine class="h-3.5 w-3.5" />
+              <span>编辑</span>
+            </button>
+            <button
+              type="button"
+              id="mode-preview-btn"
+              class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs text-[var(--muted)] transition hover:text-[var(--heading)] cursor-pointer"
+            >
+              <Eye class="h-3.5 w-3.5" />
+              <span>预览</span>
+            </button>
+          </div>
+
+          <!-- Right Actions -->
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <span id="write-status-text" class="hidden md:inline text-[11px] text-[var(--muted)] mr-1">
+              未保存新草稿
+            </span>
+
+            <button
+              type="button"
+              id="write-props-toggle"
+              class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--card-bg)] px-2.5 text-xs font-medium text-[var(--text)] transition hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+            >
+              <SlidersHorizontal class="h-3.5 w-3.5" />
+              <span class="hidden sm:inline">属性</span>
+            </button>
+
+            <button
+              type="button"
+              id="write-publish-btn"
+              title="保存并发布 (Ctrl / Cmd + S)"
+              class="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--link)] px-3.5 text-xs font-medium text-white transition hover:bg-[var(--focus)] disabled:opacity-50 cursor-pointer"
+            >
+              <Save class="h-3.5 w-3.5" />
+              <span>发布</span>
+            </button>
+
+            <button
+              type="button"
+              id="write-theme-btn"
+              aria-label="切换亮暗主题"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition hover:bg-[var(--field-bg)] hover:text-[var(--link)] cursor-pointer"
+            >
+              <Sun class="h-4 w-4 hidden dark:block" />
+              <Moon class="h-4 w-4 block dark:hidden" />
+            </button>
+
+            <button
+              type="button"
+              id="write-logout-btn"
+              title="退出登录"
+              aria-label="退出登录"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition hover:bg-[var(--field-bg)] hover:text-red-500 cursor-pointer"
+            >
+              <LogOut class="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Single-Column Writing Canvas -->
+      <main class="mx-auto w-full max-w-[840px] flex-1 px-4 sm:px-6 py-6 sm:py-8">
+        <div class="surface-card min-h-[calc(100vh-8.5rem)] flex flex-col overflow-hidden">
+          <!-- Edit View -->
+          <div id="write-edit-pane" class="flex flex-1 flex-col">
+            <!-- Compact Single-Row Markdown Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--field-bg)]/55 px-4 py-2">
+              <div class="flex flex-wrap items-center gap-0.5">
+                <button type="button" data-md="h2" title="二级标题" class="md-tb-btn inline-flex h-7 w-7 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer"><Heading2 class="h-3.5 w-3.5" /></button>
+                <button type="button" data-md="h3" title="三级标题" class="md-tb-btn inline-flex h-7 w-7 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer"><Heading3 class="h-3.5 w-3.5" /></button>
+                <span class="mx-1 h-4 w-px bg-[var(--line)]" />
+                <button type="button" data-md="bold" title="加粗" class="md-tb-btn inline-flex h-7 w-7 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer"><Bold class="h-3.5 w-3.5" /></button>
+                <button type="button" data-md="italic" title="斜体" class="md-tb-btn inline-flex h-7 w-7 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer"><Italic class="h-3.5 w-3.5" /></button>
+                <button type="button" data-md="quote" title="引用" class="md-tb-btn inline-flex h-7 w-7 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer"><Quote class="h-3.5 w-3.5" /></button>
+                <button type="button" data-md="list" title="列表" class="md-tb-btn inline-flex h-7 w-7 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer"><List class="h-3.5 w-3.5" /></button>
+                <span class="mx-1 h-4 w-px bg-[var(--line)]" />
+                <button type="button" data-md="code" title="行内代码" class="md-tb-btn inline-flex h-7 w-7 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer"><Code class="h-3.5 w-3.5" /></button>
+                <button type="button" data-md="codeblock" title="代码块" class="md-tb-btn inline-flex h-7 w-7 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer"><FileCode2 class="h-3.5 w-3.5" /></button>
+                <button type="button" data-md="link" title="链接" class="md-tb-btn inline-flex h-7 w-7 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer"><Link2 class="h-3.5 w-3.5" /></button>
+                <button type="button" id="write-insert-image-btn" title="插入图片 (自动转 WebP，也支持直接粘贴或拖拽)" class="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer">
+                  <ImagePlus class="h-3.5 w-3.5" />
+                  <span class="hidden sm:inline">插图</span>
+                </button>
+                <input id="write-body-image-input" type="file" accept="image/*" class="hidden" />
+              </div>
+
+              <span id="write-word-count" class="font-mono text-[11px] text-[var(--muted)] tabular-nums">
+                0 字
+              </span>
+            </div>
+
+            <!-- Title Input (Hidden for Moments) -->
+            <div id="write-title-wrap" class="px-6 sm:px-9 pt-6 pb-2">
+              <input
+                id="write-title-input"
+                type="text"
+                placeholder="输入文章标题..."
+                class="font-serif-title w-full bg-transparent text-2xl sm:text-3xl font-bold text-[var(--heading)] placeholder:text-[var(--muted)]/45 focus:outline-none"
+              />
+            </div>
+
+            <!-- Distraction-Free Full-Height Textarea -->
+            <textarea
+              id="write-body-textarea"
+              placeholder="开始写作吧…… 支持 Markdown，直接粘贴或拖拽图片会自动压缩为 WebP 上传。"
+              class="w-full flex-1 resize-none bg-transparent px-6 sm:px-9 py-4 text-[16px] leading-[1.85] text-[var(--text)] placeholder:text-[var(--muted)]/45 focus:outline-none"
+              style="font-family: var(--reading-font-family); min-height: 58vh;"
+            ></textarea>
+          </div>
+
+          <!-- Preview View (Pure Single-Column Preview) -->
+          <div id="write-preview-pane" class="hidden p-6 sm:p-10">
+            <h1 id="preview-title" class="font-serif-title text-2xl sm:text-3xl font-bold text-[var(--heading)] pb-5 border-b border-[var(--line)]"></h1>
+            <div id="preview-body" class="prose mt-7"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Drawer Backdrop -->
+    <div id="write-drawer-backdrop" class="fixed inset-0 z-40 hidden bg-black/35"></div>
+
+    <!-- Left Slide-Over Drawer: Content List -->
+    <aside
+      id="write-list-drawer"
+      aria-label="内容列表"
+      class="fixed inset-y-0 left-0 z-50 flex w-[min(90vw,21rem)] -translate-x-full flex-col border-r border-[var(--line)] bg-[var(--card-bg)] shadow-xl transition-transform duration-200"
+    >
+      <div class="flex items-center justify-between border-b border-[var(--line)] px-4 py-3.5">
+        <span class="font-serif-title text-sm font-bold text-[var(--heading)]">内容管理</span>
+        <button type="button" id="write-list-close" class="inline-flex h-7 w-7 items-center justify-center text-[var(--muted)] hover:text-[var(--link)] cursor-pointer">
+          <X class="h-4 w-4" />
+        </button>
+      </div>
+
+      <!-- Collection Tabs -->
+      <div class="grid grid-cols-3 gap-1 border-b border-[var(--line)] p-2">
+        <button type="button" data-col="blog" class="col-tab-btn rounded-lg py-1.5 text-xs font-semibold bg-[var(--accent-soft)] text-[var(--link)] cursor-pointer">文章</button>
+        <button type="button" data-col="moments" class="col-tab-btn rounded-lg py-1.5 text-xs text-[var(--muted)] hover:bg-[var(--field-bg)] cursor-pointer">随记</button>
+        <button type="button" data-col="digests" class="col-tab-btn rounded-lg py-1.5 text-xs text-[var(--muted)] hover:bg-[var(--field-bg)] cursor-pointer">文摘</button>
+      </div>
+
+      <div id="write-file-list" class="flex-1 overflow-y-auto divide-y divide-[var(--line)] px-3 py-2 text-xs">
+        <p class="py-8 text-center text-[var(--muted)]">加载中...</p>
+      </div>
+
+      <div class="border-t border-[var(--line)] px-4 py-3 flex items-center justify-between text-[11px] text-[var(--muted)]">
+        <a href="/admin/" class="hover:text-[var(--link)]">传统后台 (/admin) ↗</a>
+        <a href="/gallery" class="hover:text-[var(--link)]">图库管理 ↗</a>
+      </div>
+    </aside>
+
+    <!-- Right Slide-Over Drawer: Metadata Properties -->
+    <aside
+      id="write-props-drawer"
+      aria-label="文章属性设置"
+      class="fixed inset-y-0 right-0 z-50 flex w-[min(92vw,22rem)] translate-x-full flex-col border-l border-[var(--line)] bg-[var(--card-bg)] shadow-xl transition-transform duration-200"
+    >
+      <div class="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
+        <span class="font-serif-title text-sm font-bold text-[var(--heading)]">属性设置</span>
+        <button type="button" id="write-props-close" class="inline-flex h-7 w-7 items-center justify-center text-[var(--muted)] hover:text-[var(--link)] cursor-pointer">
+          <X class="h-4 w-4" />
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
+        <div>
+          <label for="prop-pubDate" class="block font-medium text-[var(--heading)] mb-1">发布时间</label>
+          <input id="prop-pubDate" type="text" placeholder="YYYY-MM-DD HH:mm:ss" class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 font-mono text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+        </div>
+
+        <div id="prop-category-wrap">
+          <label for="prop-category" class="block font-medium text-[var(--heading)] mb-1">分类</label>
+          <select id="prop-category" class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"></select>
+        </div>
+
+        <div id="prop-author-wrap" class="hidden space-y-3">
+          <div>
+            <label for="prop-author" class="block font-medium text-[var(--heading)] mb-1">原作者 / 朝代</label>
+            <input id="prop-author" type="text" placeholder="如：〔清〕李渔" class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+          </div>
+          <div>
+            <label for="prop-source" class="block font-medium text-[var(--heading)] mb-1">出处 / 典籍</label>
+            <input id="prop-source" type="text" placeholder="可选" class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+          </div>
+        </div>
+
+        <div id="prop-tags-wrap">
+          <label for="prop-tags" class="block font-medium text-[var(--heading)] mb-1">标签（逗号分隔）</label>
+          <input id="prop-tags" type="text" placeholder="如：随笔, Astro" class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+        </div>
+
+        <div id="prop-desc-wrap">
+          <label for="prop-description" class="block font-medium text-[var(--heading)] mb-1">摘要描述</label>
+          <textarea id="prop-description" rows="3" placeholder="简短介绍..." class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"></textarea>
+        </div>
+
+        <div>
+          <label for="prop-cover" class="block font-medium text-[var(--heading)] mb-1">封面图 / 配图路径</label>
+          <div class="flex gap-2">
+            <input id="prop-cover" type="text" placeholder="/images/uploads/..." class="min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 font-mono text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+            <button type="button" id="prop-cover-upload-btn" class="shrink-0 rounded-lg border border-[var(--line)] px-2.5 py-2 text-xs text-[var(--text)] hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer">
+              上传
+            </button>
+            <input id="prop-cover-file-input" type="file" accept="image/*" class="hidden" />
+          </div>
+        </div>
+
+        <div id="prop-password-wrap" class="space-y-3">
+          <div>
+            <label for="prop-password" class="block font-medium text-[var(--heading)] mb-1">访问密码（留空为公开）</label>
+            <input id="prop-password" type="text" placeholder="留空不加密" class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+          </div>
+          <div>
+            <label for="prop-password-hint" class="block font-medium text-[var(--heading)] mb-1">密码提示（可选）</label>
+            <input id="prop-password-hint" type="text" placeholder="可选提示" class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-[var(--line)]">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="prop-pinned" type="checkbox" class="accent-[var(--link)] h-4 w-4" />
+            <span class="text-[var(--heading)]">置顶</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="prop-draft" type="checkbox" class="accent-[var(--link)] h-4 w-4" />
+            <span class="text-[var(--heading)]">草稿（不公开）</span>
+          </label>
+        </div>
+
+        <div class="pt-2 border-t border-[var(--line)]">
+          <label for="prop-filename" class="block font-medium text-[var(--heading)] mb-1">文件名（自动生成，可微调）</label>
+          <input id="prop-filename" type="text" placeholder="2026-12-23-my-post.md" class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 font-mono text-[11px] text-[var(--muted)] focus:border-[var(--link)] focus:outline-none" />
+        </div>
+      </div>
+    </aside>
+
+    <!-- Toast -->
+    <div
+      id="write-toast"
+      class="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 translate-y-4 rounded-full border border-[var(--line)] bg-[var(--card-bg)] px-4 py-2 text-xs font-medium text-[var(--heading)] opacity-0 shadow-lg transition-all duration-200"
+    ></div>
+
+    <script>
+      const REPO = 'ShiningBlack/blog';
+      const BRANCH = 'main';
+      const TOKEN_KEY = 'sb-write-gh-token';
+      const DRAFT_BACKUP_KEY = 'sb-write-autosave-v1';
+
+      type CollectionName = 'blog' | 'moments' | 'digests';
+
+      const COLLECTIONS: Record<
+        CollectionName,
+        { label: string; folder: string; categories: string[] }
+      > = {
+        blog: {
+          label: '文章',
+          folder: 'src/content/blog',
+          categories: ['技术笔记', '工程实践', '随笔杂谈', '工具分享'],
+        },
+        moments: {
+          label: '随记',
+          folder: 'src/content/moments',
+          categories: [],
+        },
+        digests: {
+          label: '文摘',
+          folder: 'src/content/digests',
+          categories: ['诗词', '名赋', '古文', '蒙学', '随录'],
+        },
+      };
+
+      // State
+      let activeCol: CollectionName = 'blog';
+      let currentPath: string | null = null;
+      let currentSha: string | null = null;
+      let isSaving = false;
+
+      // Elements
+      const authGate = document.getElementById('write-auth-gate');
+      const studio = document.getElementById('write-studio');
+      const oauthBtn = document.getElementById('write-oauth-btn');
+      const authError = document.getElementById('write-auth-error');
+      const patForm = document.getElementById('write-pat-form') as HTMLFormElement | null;
+      const patInput = document.getElementById('write-pat-input') as HTMLInputElement | null;
+
+      const listToggle = document.getElementById('write-list-toggle');
+      const activeColLabel = document.getElementById('write-active-col-label');
+      const newBtn = document.getElementById('write-new-btn');
+      const modeEditBtn = document.getElementById('mode-edit-btn');
+      const modePreviewBtn = document.getElementById('mode-preview-btn');
+      const statusText = document.getElementById('write-status-text');
+      const propsToggle = document.getElementById('write-props-toggle');
+      const publishBtn = document.getElementById('write-publish-btn') as HTMLButtonElement | null;
+      const themeBtn = document.getElementById('write-theme-btn');
+      const logoutBtn = document.getElementById('write-logout-btn');
+
+      const editPane = document.getElementById('write-edit-pane');
+      const previewPane = document.getElementById('write-preview-pane');
+      const previewTitle = document.getElementById('preview-title');
+      const previewBody = document.getElementById('preview-body');
+
+      const titleWrap = document.getElementById('write-title-wrap');
+      const titleInput = document.getElementById('write-title-input') as HTMLInputElement | null;
+      const bodyTextarea = document.getElementById('write-body-textarea') as HTMLTextAreaElement | null;
+      const wordCountEl = document.getElementById('write-word-count');
+      const insertImgBtn = document.getElementById('write-insert-image-btn');
+      const bodyImgInput = document.getElementById('write-body-image-input') as HTMLInputElement | null;
+
+      const drawerBackdrop = document.getElementById('write-drawer-backdrop');
+      const listDrawer = document.getElementById('write-list-drawer');
+      const listClose = document.getElementById('write-list-close');
+      const fileListEl = document.getElementById('write-file-list');
+      const propsDrawer = document.getElementById('write-props-drawer');
+      const propsClose = document.getElementById('write-props-close');
+
+      const propPubDate = document.getElementById('prop-pubDate') as HTMLInputElement | null;
+      const propCategoryWrap = document.getElementById('prop-category-wrap');
+      const propCategory = document.getElementById('prop-category') as HTMLSelectElement | null;
+      const propAuthorWrap = document.getElementById('prop-author-wrap');
+      const propAuthor = document.getElementById('prop-author') as HTMLInputElement | null;
+      const propSource = document.getElementById('prop-source') as HTMLInputElement | null;
+      const propTagsWrap = document.getElementById('prop-tags-wrap');
+      const propTags = document.getElementById('prop-tags') as HTMLInputElement | null;
+      const propDescWrap = document.getElementById('prop-desc-wrap');
+      const propDescription = document.getElementById('prop-description') as HTMLTextAreaElement | null;
+      const propCover = document.getElementById('prop-cover') as HTMLInputElement | null;
+      const propCoverUploadBtn = document.getElementById('prop-cover-upload-btn');
+      const propCoverFileInput = document.getElementById('prop-cover-file-input') as HTMLInputElement | null;
+      const propPasswordWrap = document.getElementById('prop-password-wrap');
+      const propPassword = document.getElementById('prop-password') as HTMLInputElement | null;
+      const propPasswordHint = document.getElementById('prop-password-hint') as HTMLInputElement | null;
+      const propPinned = document.getElementById('prop-pinned') as HTMLInputElement | null;
+      const propDraft = document.getElementById('prop-draft') as HTMLInputElement | null;
+      const propFilename = document.getElementById('prop-filename') as HTMLInputElement | null;
+      const toastEl = document.getElementById('write-toast');
+
+      function showToast(msg: string) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0', 'translate-y-4');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        window.setTimeout(() => {
+          toastEl.classList.add('opacity-0', 'translate-y-4');
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+        }, 2200);
+      }
+
+      function nowFormatted(): string {
+        const d = new Date();
+        const pad = (n: number) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      }
+
+      function getToken(): string {
+        try {
+          return localStorage.getItem(TOKEN_KEY) || '';
+        } catch {
+          return '';
+        }
+      }
+
+      function setToken(token: string) {
+        try {
+          if (token) localStorage.setItem(TOKEN_KEY, token);
+          else localStorage.removeItem(TOKEN_KEY);
+        } catch {}
+      }
+
+      function encodeBase64Utf8(str: string): string {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+        }
+        return btoa(bin);
+      }
+
+      function encodeBase64Bytes(bytes: Uint8Array): string {
+        let bin = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+        }
+        return btoa(bin);
+      }
+
+      function decodeBase64Utf8(b64: string): string {
+        const clean = b64.replace(/\s+/g, '');
+        const bin = atob(clean);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        return new TextDecoder().decode(bytes);
+      }
+
+      async function ghRequest(path: string, init: RequestInit = {}) {
+        const token = getToken();
+        const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
+          ...init,
+          headers: {
+            Accept: 'application/vnd.github+json',
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            ...(init.headers || {}),
+          },
+        });
+        if (res.status === 401) {
+          setToken('');
+          syncAuthView();
+          throw new Error('GitHub 授权已过期，请重新登录');
+        }
+        if (!res.ok) {
+          const errData = (await res.json().catch(() => ({}))) as { message?: string };
+          throw new Error(errData.message || `GitHub API 错误 (${res.status})`);
+        }
+        return res.json();
+      }
+
+      function parseFrontmatter(raw: string): { data: Record<string, unknown>; body: string } {
+        const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+        if (!m) return { data: {}, body: raw };
+        const yaml = m[1];
+        const body = m[2];
+        const data: Record<string, unknown> = {};
+        const lines = yaml.split(/\r?\n/);
+        let currentListKey: string | null = null;
+
+        for (const line of lines) {
+          if (!line.trim() || line.trim().startsWith('#')) continue;
+          const listMatch = line.match(/^\s*-\s+(.*)$/);
+          if (listMatch && currentListKey) {
+            const arr = (data[currentListKey] as string[]) || [];
+            arr.push(stripQuotes(listMatch[1].trim()));
+            data[currentListKey] = arr;
+            continue;
+          }
+          currentListKey = null;
+          const kv = line.match(/^([a-zA-Z0-9_]+):\s*(.*)$/);
+          if (!kv) continue;
+          const key = kv[1];
+          const val = kv[2].trim();
+          if (val === '') {
+            data[key] = [];
+            currentListKey = key;
+          } else if (val === 'true') {
+            data[key] = true;
+          } else if (val === 'false') {
+            data[key] = false;
+          } else if (val.startsWith('[') && val.endsWith(']')) {
+            data[key] = val
+              .slice(1, -1)
+              .split(',')
+              .map((s) => stripQuotes(s.trim()))
+              .filter(Boolean);
+          } else {
+            data[key] = stripQuotes(val);
+          }
+        }
+        return { data, body };
+      }
+
+      function stripQuotes(s: string): string {
+        if ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith('"') && s.endsWith('"'))) {
+          return s.slice(1, -1);
+        }
+        return s;
+      }
+
+      function yamlStr(val: string): string {
+        if (!val) return "''";
+        return `'${val.replace(/'/g, "''")}'`;
+      }
+
+      function serializeFrontmatter(col: CollectionName): string {
+        const pubDate = propPubDate?.value.trim() || nowFormatted();
+        const pinned = Boolean(propPinned?.checked);
+        const draft = Boolean(propDraft?.checked);
+        const cover = propCover?.value.trim() || '';
+        const tags = (propTags?.value || '')
+          .split(/[,，]/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        const lines: string[] = ['---'];
+
+        if (col === 'moments') {
+          lines.push(`pubDate: ${pubDate}`);
+          if (tags.length > 0) {
+            lines.push('tags:');
+            tags.forEach((t) => lines.push(`  - ${yamlStr(t)}`));
+          }
+          if (cover) lines.push(`image: ${yamlStr(cover)}`);
+          lines.push(`pinned: ${pinned}`);
+          lines.push(`draft: ${draft}`);
+        } else if (col === 'digests') {
+          const title = titleInput?.value.trim() || '无题';
+          const author = propAuthor?.value.trim() || '';
+          const source = propSource?.value.trim() || '';
+          const category = propCategory?.value || '诗词';
+          const desc = propDescription?.value.trim() || '';
+          const pwd = propPassword?.value.trim() || '';
+          const hint = propPasswordHint?.value.trim() || '';
+
+          lines.push(`title: ${yamlStr(title)}`);
+          if (author) lines.push(`author: ${yamlStr(author)}`);
+          if (source) lines.push(`source: ${yamlStr(source)}`);
+          lines.push(`category: ${yamlStr(category)}`);
+          if (desc) lines.push(`description: ${yamlStr(desc)}`);
+          lines.push(`pubDate: ${pubDate}`);
+          if (cover) lines.push(`cover: ${yamlStr(cover)}`);
+          if (pwd) lines.push(`password: ${yamlStr(pwd)}`);
+          if (hint) lines.push(`passwordHint: ${yamlStr(hint)}`);
+          lines.push(`pinned: ${pinned}`);
+          lines.push(`draft: ${draft}`);
+        } else {
+          const title = titleInput?.value.trim() || '未命名文章';
+          const desc = propDescription?.value.trim() || title;
+          const category = propCategory?.value || '技术笔记';
+          const pwd = propPassword?.value.trim() || '';
+          const hint = propPasswordHint?.value.trim() || '';
+
+          lines.push(`title: ${yamlStr(title)}`);
+          lines.push(`description: ${yamlStr(desc)}`);
+          lines.push(`pubDate: ${pubDate}`);
+          lines.push(`category: ${yamlStr(category)}`);
+          if (tags.length > 0) {
+            lines.push('tags:');
+            tags.forEach((t) => lines.push(`  - ${yamlStr(t)}`));
+          }
+          if (cover) lines.push(`cover: ${yamlStr(cover)}`);
+          if (pwd) lines.push(`password: ${yamlStr(pwd)}`);
+          if (hint) lines.push(`passwordHint: ${yamlStr(hint)}`);
+          lines.push(`pinned: ${pinned}`);
+          lines.push(`draft: ${draft}`);
+        }
+
+        lines.push('---');
+        return `${lines.join('\n')}\n\n${bodyTextarea?.value || ''}`;
+      }
+
+      function generateFilename(): string {
+        const d = new Date();
+        const pad = (n: number) => String(n).padStart(2, '0');
+        const datePrefix = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        if (activeCol === 'moments') {
+          return `${datePrefix}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.md`;
+        }
+        const rawTitle = (titleInput?.value || '').trim();
+        const slug = rawTitle
+          .toLowerCase()
+          .replace(/[^\u4e00-\u9fa5a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 48);
+        return `${datePrefix}-${slug || `post-${Date.now()}`}.md`;
+      }
+
+      function syncCollectionUI() {
+        const cfg = COLLECTIONS[activeCol];
+        if (activeColLabel) activeColLabel.textContent = cfg.label;
+        document.querySelectorAll<HTMLButtonElement>('.col-tab-btn').forEach((btn) => {
+          const active = btn.dataset.col === activeCol;
+          btn.classList.toggle('bg-[var(--accent-soft)]', active);
+          btn.classList.toggle('text-[var(--link)]', active);
+          btn.classList.toggle('font-semibold', active);
+          btn.classList.toggle('text-[var(--muted)]', !active);
+        });
+
+        const isMoment = activeCol === 'moments';
+        const isDigest = activeCol === 'digests';
+        titleWrap?.classList.toggle('hidden', isMoment);
+        propCategoryWrap?.classList.toggle('hidden', isMoment);
+        propDescWrap?.classList.toggle('hidden', isMoment);
+        propPasswordWrap?.classList.toggle('hidden', isMoment);
+        propAuthorWrap?.classList.toggle('hidden', !isDigest);
+        propTagsWrap?.classList.toggle('hidden', isDigest);
+
+        if (propCategory) {
+          propCategory.innerHTML = '';
+          cfg.categories.forEach((c) => {
+            const opt = document.createElement('option');
+            opt.value = c;
+            opt.textContent = c;
+            propCategory.appendChild(opt);
+          });
+        }
+      }
+
+      function resetEditor(col: CollectionName = activeCol) {
+        activeCol = col;
+        currentPath = null;
+        currentSha = null;
+        syncCollectionUI();
+
+        if (titleInput) titleInput.value = '';
+        if (bodyTextarea) bodyTextarea.value = '';
+        if (propPubDate) propPubDate.value = nowFormatted();
+        if (propTags) propTags.value = col === 'moments' ? '日常' : '随笔';
+        if (propDescription) propDescription.value = '';
+        if (propAuthor) propAuthor.value = '';
+        if (propSource) propSource.value = '';
+        if (propCover) propCover.value = '';
+        if (propPassword) propPassword.value = '';
+        if (propPasswordHint) propPasswordHint.value = '';
+        if (propPinned) propPinned.checked = false;
+        if (propDraft) propDraft.checked = false;
+        if (propFilename) propFilename.value = '';
+
+        if (statusText) statusText.textContent = `新建${COLLECTIONS[col].label}`;
+        updateWordCount();
+      }
+
+      function updateWordCount() {
+        if (!wordCountEl || !bodyTextarea) return;
+        const text = bodyTextarea.value.replace(/\s+/g, '');
+        wordCountEl.textContent = `${text.length} 字`;
+      }
+
+      function escapeHtml(str: string): string {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderMarkdownSimple(md: string): string {
+        const blocks: string[] = [];
+        const codePlaceholders: string[] = [];
+        const withPlaceholders = md.replace(/```(\w*)\r?\n([\s\S]*?)```/g, (_, _lang, code) => {
+          const idx = codePlaceholders.length;
+          codePlaceholders.push(`<pre><code>${escapeHtml(code.trimEnd())}</code></pre>`);
+          return `\n@@CODEBLOCK_${idx}@@\n`;
+        });
+
+        const inlineFormat = (s: string) =>
+          escapeHtml(s)
+            .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" />')
+            .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+            .replace(/`([^`]+)`/g, '<code>$1</code>')
+            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+        const lines = withPlaceholders.split(/\r?\n/);
+        let inList: 'ul' | 'ol' | null = null;
+        const closeList = () => {
+          if (inList) {
+            blocks.push(`</${inList}>`);
+            inList = null;
+          }
+        };
+
+        for (const rawLine of lines) {
+          const line = rawLine.trimEnd();
+          const cb = line.match(/^@@CODEBLOCK_(\d+)@@$/);
+          if (cb) {
+            closeList();
+            blocks.push(codePlaceholders[Number(cb[1])]);
+            continue;
+          }
+          if (!line.trim()) {
+            closeList();
+            continue;
+          }
+          if (/^---+$/.test(line.trim())) {
+            closeList();
+            blocks.push('<hr />');
+            continue;
+          }
+          const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
+          if (hMatch) {
+            closeList();
+            const level = hMatch[1].length;
+            blocks.push(`<h${level}>${inlineFormat(hMatch[2])}</h${level}>`);
+            continue;
+          }
+          const qMatch = line.match(/^>\s?(.*)$/);
+          if (qMatch) {
+            closeList();
+            blocks.push(`<blockquote><p>${inlineFormat(qMatch[1])}</p></blockquote>`);
+            continue;
+          }
+          const ulMatch = line.match(/^[-*]\s+(.+)$/);
+          if (ulMatch) {
+            if (inList !== 'ul') {
+              closeList();
+              blocks.push('<ul>');
+              inList = 'ul';
+            }
+            blocks.push(`<li>${inlineFormat(ulMatch[1])}</li>`);
+            continue;
+          }
+          const olMatch = line.match(/^\d+\.\s+(.+)$/);
+          if (olMatch) {
+            if (inList !== 'ol') {
+              closeList();
+              blocks.push('<ol>');
+              inList = 'ol';
+            }
+            blocks.push(`<li>${inlineFormat(olMatch[1])}</li>`);
+            continue;
+          }
+          closeList();
+          blocks.push(`<p>${inlineFormat(line)}</p>`);
+        }
+        closeList();
+        return blocks.join('\n');
+      }
+
+      function setMode(mode: 'edit' | 'preview') {
+        const isEdit = mode === 'edit';
+        editPane?.classList.toggle('hidden', !isEdit);
+        previewPane?.classList.toggle('hidden', isEdit);
+
+        modeEditBtn?.classList.toggle('bg-[var(--card-bg)]', isEdit);
+        modeEditBtn?.classList.toggle('text-[var(--link)]', isEdit);
+        modeEditBtn?.classList.toggle('font-semibold', isEdit);
+        modeEditBtn?.classList.toggle('shadow-xs', isEdit);
+        modeEditBtn?.classList.toggle('text-[var(--muted)]', !isEdit);
+
+        modePreviewBtn?.classList.toggle('bg-[var(--card-bg)]', !isEdit);
+        modePreviewBtn?.classList.toggle('text-[var(--link)]', !isEdit);
+        modePreviewBtn?.classList.toggle('font-semibold', !isEdit);
+        modePreviewBtn?.classList.toggle('shadow-xs', !isEdit);
+        modePreviewBtn?.classList.toggle('text-[var(--muted)]', isEdit);
+
+        if (!isEdit && previewTitle && previewBody) {
+          const title = activeCol === 'moments' ? '随记预览' : (titleInput?.value.trim() || '未命名');
+          previewTitle.textContent = title;
+          previewBody.innerHTML = renderMarkdownSimple(bodyTextarea?.value || '');
+        }
+      }
+
+      function openDrawer(which: 'list' | 'props' | null) {
+        drawerBackdrop?.classList.toggle('hidden', which === null);
+        listDrawer?.classList.toggle('-translate-x-full', which !== 'list');
+        propsDrawer?.classList.toggle('translate-x-full', which !== 'props');
+        if (which === 'list') loadFileList();
+      }
+
+      async function loadFileList() {
+        if (!fileListEl) return;
+        fileListEl.innerHTML = '<p class="py-8 text-center text-[var(--muted)]">正在读取 GitHub 仓库...</p>';
+        const folder = COLLECTIONS[activeCol].folder;
+
+        try {
+          const items = (await ghRequest(folder)) as Array<{
+            name: string;
+            path: string;
+            sha: string;
+            type: string;
+          }>;
+          const mdFiles = items
+            .filter((i) => i.type === 'file' && i.name.endsWith('.md'))
+            .sort((a, b) => b.name.localeCompare(a.name));
+
+          if (mdFiles.length === 0) {
+            fileListEl.innerHTML = '<p class="py-8 text-center text-[var(--muted)]">该栏目暂无文件</p>';
+            return;
+          }
+
+          fileListEl.innerHTML = '';
+          mdFiles.forEach((file) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 py-2.5 px-1.5 rounded-lg hover:bg-[var(--field-bg)]';
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'min-w-0 flex-1 text-left cursor-pointer';
+            btn.innerHTML = `<div class="truncate font-medium text-[var(--heading)]">${escapeHtml(file.name.replace(/\.md$/, ''))}</div>`;
+            btn.addEventListener('click', () => loadSingleFile(file.path));
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.title = '删除文件';
+            delBtn.className = 'shrink-0 p-1 text-[var(--muted)] hover:text-red-500 cursor-pointer';
+            delBtn.innerHTML = '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+            delBtn.addEventListener('click', async () => {
+              if (!window.confirm(`确定要永久删除「${file.name}」吗？`)) return;
+              try {
+                await ghRequest(file.path, {
+                  method: 'DELETE',
+                  body: JSON.stringify({
+                    message: `chore(write): delete ${file.name}`,
+                    sha: file.sha,
+                    branch: BRANCH,
+                  }),
+                });
+                if (currentPath === file.path) resetEditor(activeCol);
+                showToast('已删除，等待 Vercel 重新构建');
+                loadFileList();
+              } catch (err) {
+                showToast(err instanceof Error ? err.message : '删除失败');
+              }
+            });
+
+            row.append(btn, delBtn);
+            fileListEl.appendChild(row);
+          });
+        } catch (err) {
+          fileListEl.innerHTML = `<p class="py-8 text-center text-red-500">${escapeHtml(
+            err instanceof Error ? err.message : '加载失败',
+          )}</p>`;
+        }
+      }
+
+      async function loadSingleFile(path: string) {
+        try {
+          const res = (await ghRequest(`${path}?ref=${BRANCH}`)) as {
+            content: string;
+            sha: string;
+            name: string;
+          };
+          const raw = decodeBase64Utf8(res.content);
+          const { data, body } = parseFrontmatter(raw);
+
+          currentPath = path;
+          currentSha = res.sha;
+          syncCollectionUI();
+
+          if (titleInput) titleInput.value = String(data.title || '');
+          if (bodyTextarea) bodyTextarea.value = body.replace(/^\r?\n/, '');
+          if (propPubDate) propPubDate.value = String(data.pubDate || nowFormatted());
+          if (propCategory && data.category) propCategory.value = String(data.category);
+          if (propAuthor) propAuthor.value = String(data.author || '');
+          if (propSource) propSource.value = String(data.source || '');
+          if (propTags) {
+            propTags.value = Array.isArray(data.tags) ? data.tags.join(', ') : String(data.tags || '');
+          }
+          if (propDescription) propDescription.value = String(data.description || '');
+          if (propCover) propCover.value = String(data.cover || data.image || '');
+          if (propPassword) propPassword.value = String(data.password || '');
+          if (propPasswordHint) propPasswordHint.value = String(data.passwordHint || '');
+          if (propPinned) propPinned.checked = Boolean(data.pinned);
+          if (propDraft) propDraft.checked = Boolean(data.draft);
+          if (propFilename) propFilename.value = res.name;
+
+          if (statusText) statusText.textContent = `正在编辑 · ${res.name}`;
+          updateWordCount();
+          setMode('edit');
+          openDrawer(null);
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : '读取文件失败');
+        }
+      }
+
+      async function compressToWebP(file: File): Promise<{ bytes: Uint8Array; ext: string }> {
+        if (file.type === 'image/gif') {
+          return { bytes: new Uint8Array(await file.arrayBuffer()), ext: 'gif' };
+        }
+        const bitmap = await createImageBitmap(file);
+        try {
+          const maxEdge = 1600;
+          const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+          const w = Math.max(1, Math.round(bitmap.width * scale));
+          const h = Math.max(1, Math.round(bitmap.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('Canvas unavailable');
+          ctx.drawImage(bitmap, 0, 0, w, h);
+          const blob = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob((b) => resolve(b), 'image/webp', 0.82),
+          );
+          if (!blob) throw new Error('WebP conversion failed');
+          return { bytes: new Uint8Array(await blob.arrayBuffer()), ext: 'webp' };
+        } finally {
+          bitmap.close();
+        }
+      }
+
+      async function uploadImageToRepo(file: File): Promise<string> {
+        showToast('正在压缩并上传图片...');
+        const { bytes, ext } = await compressToWebP(file);
+        const safeStem = file.name
+          .replace(/\.[^.]+$/, '')
+          .replace(/[^\u4e00-\u9fa5a-zA-Z0-9_-]+/g, '-')
+          .slice(0, 32) || 'img';
+        const fileName = `${Date.now()}-${safeStem}.${ext}`;
+        const repoPath = `public/images/uploads/${fileName}`;
+
+        await ghRequest(repoPath, {
+          method: 'PUT',
+          body: JSON.stringify({
+            message: `chore(media): upload ${fileName}`,
+            content: encodeBase64Bytes(bytes),
+            branch: BRANCH,
+          }),
+        });
+
+        showToast('图片上传成功');
+        return `/images/uploads/${fileName}`;
+      }
+
+      function insertAtCursor(before: string, after = '', placeholder = '') {
+        if (!bodyTextarea) return;
+        const start = bodyTextarea.selectionStart;
+        const end = bodyTextarea.selectionEnd;
+        const selected = bodyTextarea.value.slice(start, end) || placeholder;
+        const replacement = `${before}${selected}${after}`;
+        bodyTextarea.setRangeText(replacement, start, end, 'select');
+        bodyTextarea.focus();
+        updateWordCount();
+      }
+
+      async function publishCurrent() {
+        if (isSaving) return;
+        if (activeCol !== 'moments' && !titleInput?.value.trim()) {
+          showToast('请先填写标题');
+          titleInput?.focus();
+          return;
+        }
+        if (!bodyTextarea?.value.trim()) {
+          showToast('请先输入正文内容');
+          bodyTextarea?.focus();
+          return;
+        }
+
+        isSaving = true;
+        if (publishBtn) publishBtn.disabled = true;
+        if (statusText) statusText.textContent = '发布中...';
+
+        try {
+          const filename = (propFilename?.value.trim() || generateFilename()).replace(/\.md$/, '') + '.md';
+          const targetPath = currentPath || `${COLLECTIONS[activeCol].folder}/${filename}`;
+          const content = serializeFrontmatter(activeCol);
+
+          const res = (await ghRequest(targetPath, {
+            method: 'PUT',
+            body: JSON.stringify({
+              message: currentPath
+                ? `chore(write): update ${filename}`
+                : `feat(write): publish ${filename}`,
+              content: encodeBase64Utf8(content),
+              sha: currentSha || undefined,
+              branch: BRANCH,
+            }),
+          })) as { content: { sha: string; path: string; name: string } };
+
+          currentPath = res.content.path;
+          currentSha = res.content.sha;
+          if (propFilename) propFilename.value = res.content.name;
+          if (statusText) statusText.textContent = `已发布 · ${res.content.name}`;
+          try {
+            localStorage.removeItem(DRAFT_BACKUP_KEY);
+          } catch {}
+          showToast('已发布到 GitHub，Vercel 约 30 秒上线 ✓');
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : '发布失败');
+          if (statusText) statusText.textContent = '发布失败';
+        } finally {
+          isSaving = false;
+          if (publishBtn) publishBtn.disabled = false;
+        }
+      }
+
+      function syncAuthView() {
+        const loggedIn = Boolean(getToken());
+        authGate?.classList.toggle('hidden', loggedIn);
+        studio?.classList.toggle('hidden', !loggedIn);
+        if (loggedIn) {
+          resetEditor(activeCol);
+        }
+      }
+
+      // OAuth Login reusing /api/auth + /api/callback
+      oauthBtn?.addEventListener('click', () => {
+        if (authError) authError.classList.add('hidden');
+        const popup = window.open('/api/auth', 'gh-oauth', 'width=620,height=720');
+        if (!popup) {
+          if (authError) {
+            authError.textContent = '弹窗被浏览器拦截，请允许弹窗或使用下方 PAT 登录。';
+            authError.classList.remove('hidden');
+          }
+          return;
+        }
+
+        const handleTokenMsg = (raw: unknown) => {
+          if (typeof raw !== 'string') return;
+          if (raw.startsWith('authorization:github:success:')) {
+            try {
+              const payload = JSON.parse(raw.slice('authorization:github:success:'.length)) as {
+                token?: string;
+              };
+              if (payload.token) {
+                setToken(payload.token);
+                syncAuthView();
+              }
+            } catch {}
+          } else if (raw.startsWith('authorization:github:error:')) {
+            if (authError) {
+              authError.textContent = 'GitHub 授权失败，请重试。';
+              authError.classList.remove('hidden');
+            }
+          }
+        };
+
+        if (typeof BroadcastChannel !== 'undefined') {
+          const ch = new BroadcastChannel('sveltia-oauth-bridge');
+          ch.onmessage = (ev) => {
+            handleTokenMsg(ev.data);
+            ch.close();
+          };
+        }
+
+        const msgListener = (ev: MessageEvent) => {
+          if (ev.origin !== window.location.origin) return;
+          handleTokenMsg(ev.data);
+          window.removeEventListener('message', msgListener);
+        };
+        window.addEventListener('message', msgListener);
+      });
+
+      patForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = (patInput?.value || '').trim();
+        if (!val) return;
+        setToken(val);
+        if (patInput) patInput.value = '';
+        syncAuthView();
+      });
+
+      // Topbar & Drawer Events
+      listToggle?.addEventListener('click', () => openDrawer('list'));
+      listClose?.addEventListener('click', () => openDrawer(null));
+      propsToggle?.addEventListener('click', () => openDrawer('props'));
+      propsClose?.addEventListener('click', () => openDrawer(null));
+      drawerBackdrop?.addEventListener('click', () => openDrawer(null));
+
+      document.querySelectorAll<HTMLButtonElement>('.col-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const col = (btn.dataset.col || 'blog') as CollectionName;
+          resetEditor(col);
+          loadFileList();
+        });
+      });
+
+      newBtn?.addEventListener('click', () => {
+        resetEditor(activeCol);
+        openDrawer(null);
+      });
+
+      modeEditBtn?.addEventListener('click', () => setMode('edit'));
+      modePreviewBtn?.addEventListener('click', () => setMode('preview'));
+      publishBtn?.addEventListener('click', publishCurrent);
+
+      themeBtn?.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try {
+          localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        } catch {}
+      });
+
+      logoutBtn?.addEventListener('click', () => {
+        setToken('');
+        syncAuthView();
+      });
+
+      // Markdown Toolbar
+      document.querySelectorAll<HTMLButtonElement>('[data-md]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const action = btn.dataset.md;
+          if (action === 'h2') insertAtCursor('\n## ', '\n', '二级标题');
+          else if (action === 'h3') insertAtCursor('\n### ', '\n', '三级标题');
+          else if (action === 'bold') insertAtCursor('**', '**', '加粗文字');
+          else if (action === 'italic') insertAtCursor('*', '*', '斜体文字');
+          else if (action === 'quote') insertAtCursor('\n> ', '\n', '引用内容');
+          else if (action === 'list') insertAtCursor('\n- ', '\n', '列表项');
+          else if (action === 'code') insertAtCursor('`', '`', 'code');
+          else if (action === 'codeblock') insertAtCursor('\n```ts\n', '\n```\n', '// code');
+          else if (action === 'link') insertAtCursor('[', '](https://)', '链接文字');
+        });
+      });
+
+      insertImgBtn?.addEventListener('click', () => bodyImgInput?.click());
+      bodyImgInput?.addEventListener('change', async () => {
+        const file = bodyImgInput.files?.[0];
+        if (!file) return;
+        try {
+          const url = await uploadImageToRepo(file);
+          insertAtCursor(`![图片](${url})`, '');
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : '图片上传失败');
+        } finally {
+          bodyImgInput.value = '';
+        }
+      });
+
+      propCoverUploadBtn?.addEventListener('click', () => propCoverFileInput?.click());
+      propCoverFileInput?.addEventListener('change', async () => {
+        const file = propCoverFileInput.files?.[0];
+        if (!file || !propCover) return;
+        try {
+          const url = await uploadImageToRepo(file);
+          propCover.value = url;
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : '封面上传失败');
+        } finally {
+          propCoverFileInput.value = '';
+        }
+      });
+
+      // Paste / Drop image in editor + Tab indent
+      bodyTextarea?.addEventListener('paste', async (e) => {
+        const items = Array.from(e.clipboardData?.items || []);
+        const imgItem = items.find((it) => it.type.startsWith('image/'));
+        if (!imgItem) return;
+        const file = imgItem.getAsFile();
+        if (!file) return;
+        e.preventDefault();
+        try {
+          const url = await uploadImageToRepo(file);
+          insertAtCursor(`![图片](${url})`, '');
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : '粘贴图片上传失败');
+        }
+      });
+
+      bodyTextarea?.addEventListener('drop', async (e) => {
+        const file = Array.from(e.dataTransfer?.files || []).find((f) => f.type.startsWith('image/'));
+        if (!file) return;
+        e.preventDefault();
+        try {
+          const url = await uploadImageToRepo(file);
+          insertAtCursor(`![图片](${url})`, '');
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : '拖拽图片上传失败');
+        }
+      });
+
+      bodyTextarea?.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          insertAtCursor('  ', '', '');
+        }
+      });
+
+      bodyTextarea?.addEventListener('input', updateWordCount);
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+          if (!studio?.classList.contains('hidden')) {
+            e.preventDefault();
+            publishCurrent();
+          }
+        }
+      });
+
+      syncAuthView();
+    </script>
+  </body>
+</html>
