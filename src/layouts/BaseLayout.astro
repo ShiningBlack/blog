@@ -168,7 +168,7 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
         <main class="mx-auto w-full max-w-[1080px] flex-1 px-4 sm:px-6 py-6 sm:py-8">
           <div class="grid grid-cols-1 gap-6 lg:grid-cols-[272px_minmax(0,1fr)] items-start">
             <ProfileRail />
-            <div class="surface-card min-w-0 p-6 sm:p-9">
+            <div class="min-w-0">
               <slot />
             </div>
           </div>

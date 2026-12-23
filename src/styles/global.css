@@ -130,6 +130,77 @@ html[data-font-family="sans"] {
   background: conic-gradient(from 45deg, #669df6, #4285f4, #aecbfa, #1a73e8);
 }
 
+/* Compact Moment Prose inside Homepage Cards */
+.prose-moment {
+  font-family: var(--reading-font-family);
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: var(--text);
+}
+
+.prose-moment > * + * {
+  margin-top: 0.65rem;
+}
+
+.prose-moment p {
+  margin: 0;
+}
+
+.prose-moment p + p {
+  margin-top: 0.65rem;
+}
+
+.prose-moment ul,
+.prose-moment ol {
+  padding-left: 1.25rem;
+}
+
+.prose-moment ul {
+  list-style-type: disc;
+}
+
+.prose-moment ol {
+  list-style-type: decimal;
+}
+
+.prose-moment li + li {
+  margin-top: 0.25rem;
+}
+
+.prose-moment a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
+  text-underline-offset: 3px;
+}
+
+.prose-moment blockquote {
+  border-left: 2px solid var(--link);
+  background-color: var(--field-bg);
+  padding: 0.5rem 0.85rem;
+  border-radius: 0 6px 6px 0;
+  color: var(--muted);
+  font-size: 0.94em;
+}
+
+.prose-moment :not(pre) > code {
+  font-family: var(--mono);
+  font-size: 0.85em;
+  background-color: var(--field-bg);
+  border: 1px solid var(--line);
+  color: var(--link);
+  border-radius: 4px;
+  padding: 0.08rem 0.35rem;
+}
+
+.prose-moment img {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  max-height: 20rem;
+  width: auto;
+  max-width: 100%;
+}
+
 /* Shiki dual-theme support */
 html.dark .astro-code,
 html.dark .astro-code span {

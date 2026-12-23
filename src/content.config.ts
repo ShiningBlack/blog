@@ -99,4 +99,15 @@ const digests = defineCollection({
   }),
 });
 
-export const collections = { blog, digests, projects, pages, friends };
+const moments = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/moments' }),
+  schema: z.object({
+    pubDate: z.coerce.date(),
+    tags: stringArray,
+    image: optionalString,
+    pinned: z.preprocess((val) => Boolean(val), z.boolean()).default(false),
+    draft: z.preprocess((val) => Boolean(val), z.boolean()).default(false),
+  }),
+});
+
+export const collections = { blog, moments, digests, projects, pages, friends };

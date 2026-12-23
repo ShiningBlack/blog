@@ -1,68 +1,259 @@
 ---
-import { getCollection } from 'astro:content';
+import { getCollection, render } from 'astro:content';
+import { ArrowRight, BookOpen, MessageCircle } from 'lucide-astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PostCard from '../components/PostCard.astro';
-import { groupPostsByYear, isPublished, sortPosts } from '../utils/blog';
+import { formatDate, getReadingStats, isPublished, sortPosts } from '../utils/blog';
 
 const allPosts = sortPosts(await getCollection('blog', isPublished));
-const recentPosts = allPosts.slice(0, 15);
-const grouped = groupPostsByYear(recentPosts);
+const allMoments = (
+  await getCollection('moments', (entry) => (import.meta.env.DEV ? true : !entry.data.draft))
+).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const renderedMoments = await Promise.all(
+  allMoments.map(async (entry) => {
+    const { Content } = await render(entry);
+    return {
+      kind: 'moment' as const,
+      pinned: Boolean(entry.data.pinned),
+      pubDate: entry.data.pubDate,
+      entry,
+      Content,
+    };
+  }),
+);
+
+const blogFeedItems = allPosts.map((post) => ({
+  kind: 'blog' as const,
+  pinned: Boolean(post.data.pinned),
+  pubDate: post.data.pubDate,
+  post,
+}));
+
+const feed = [...blogFeedItems, ...renderedMoments]
+  .sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+    return b.pubDate.valueOf() - a.pubDate.valueOf();
+  })
+  .slice(0, 30);
 
 const projects = (await getCollection('projects'))
   .filter((p) => p.data.featured)
   .sort((a, b) => a.data.order - b.data.order)
   .slice(0, 4);
+
+function formatDateTime(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${d} ${hh}:${mm}`;
+}
 ---
 
 <BaseLayout layout="home">
+  <!-- Filter Bar -->
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2" role="tablist" aria-label="首页内容筛选">
+      <button
+        type="button"
+        data-home-filter="all"
+        class="home-filter-btn rounded-full border border-[var(--link)] bg-[var(--accent-soft)] px-3.5 py-1 text-xs font-semibold text-[var(--link)] transition-colors cursor-pointer"
+      >
+        全部
+      </button>
+      <button
+        type="button"
+        data-home-filter="blog"
+        class="home-filter-btn rounded-full border border-[var(--line)] bg-[var(--card-bg)] px-3.5 py-1 text-xs text-[var(--text)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+      >
+        文章 {allPosts.length}
+      </button>
+      <button
+        type="button"
+        data-home-filter="moment"
+        class="home-filter-btn rounded-full border border-[var(--line)] bg-[var(--card-bg)] px-3.5 py-1 text-xs text-[var(--text)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+      >
+        随记 {allMoments.length}
+      </button>
+    </div>
+
+    <a
+      href="/archives"
+      class="text-xs text-[var(--muted)] hover:text-[var(--link)] transition-colors"
+    >
+      全部归档 →
+    </a>
+  </div>
+
+  <!-- Unified Card Stream -->
   {
-    grouped.length > 0 ? (
-      <div class="space-y-10">
-        {grouped.map(({ year, posts }) => (
-          <section>
-            <div class="mb-4 flex items-center gap-2.5">
-              <h2 class="font-mono text-2xl font-extrabold tracking-tight text-[var(--heading)]">
-                {year}
-              </h2>
-              <span
-                class="inline-block h-2.5 w-2.5 rounded-full border-2 border-[var(--link)]"
-                aria-hidden="true"
-              />
-              <span class="text-xs text-[var(--muted)]">{posts.length} 篇文章</span>
-            </div>
+    feed.length > 0 ? (
+      <div class="space-y-4">
+        {feed.map((item) => {
+          if (item.kind === 'blog') {
+            const { post } = item;
+            const { title, description, pubDate, category, cover, pinned, draft, password } =
+              post.data;
+            const stats = getReadingStats(post.body);
 
-            <div>
-              {posts.map((post) => (
-                <PostCard post={post} />
-              ))}
-            </div>
-          </section>
-        ))}
+            return (
+              <article
+                data-feed-type="blog"
+                class={`surface-card group p-5 sm:p-6 transition-colors hover:border-[var(--link)]/55 ${
+                  pinned ? 'border-[var(--link)]/40' : ''
+                }`}
+              >
+                <div
+                  class={
+                    cover
+                      ? 'grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_168px] items-center'
+                      : ''
+                  }
+                >
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+                      <span class="inline-flex items-center gap-1 rounded-full bg-[var(--field-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--text)]">
+                        <BookOpen class="h-3 w-3 text-[var(--link)]" />
+                        <span>文章</span>
+                      </span>
+                      <a
+                        href={`/categories/${encodeURIComponent(category)}/`}
+                        class="hover:text-[var(--link)] transition-colors"
+                      >
+                        {category}
+                      </a>
+                      <span>·</span>
+                      <time datetime={pubDate.toISOString()} class="font-mono tabular-nums">
+                        {formatDate(pubDate)}
+                      </time>
+                      <span>·</span>
+                      <span>{stats.minutes} 分钟</span>
+                      {pinned && (
+                        <span class="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--link)]">
+                          置顶
+                        </span>
+                      )}
+                      {draft && (
+                        <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                          草稿
+                        </span>
+                      )}
+                      {password && (
+                        <span class="rounded-full border border-[var(--line)] bg-[var(--field-bg)] px-2 py-0.5 text-[11px]">
+                          🔒 加密
+                        </span>
+                      )}
+                    </div>
 
-        {allPosts.length > recentPosts.length && (
-          <div class="pt-2 pl-[68px]">
-            <a
-              href="/archives"
-              class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--link)] hover:text-[var(--focus)] transition-colors"
+                    <h2 class="font-serif-title mt-2.5 text-lg sm:text-[1.28rem] font-bold leading-snug text-[var(--heading)]">
+                      <a
+                        href={`/blog/${post.id}/`}
+                        class="transition-colors group-hover:text-[var(--link)]"
+                      >
+                        {title}
+                      </a>
+                    </h2>
+
+                    {description && (
+                      <p class="mt-2 text-sm leading-relaxed text-[var(--muted)] line-clamp-2">
+                        {description}
+                      </p>
+                    )}
+
+                    <div class="mt-3">
+                      <a
+                        href={`/blog/${post.id}/`}
+                        class="inline-flex items-center gap-1 text-xs font-medium text-[var(--link)] hover:text-[var(--focus)] transition-colors"
+                      >
+                        <span>阅读全文</span>
+                        <ArrowRight class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                      </a>
+                    </div>
+                  </div>
+
+                  {cover && (
+                    <a
+                      href={`/blog/${post.id}/`}
+                      class="block overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--field-bg)] aspect-video"
+                    >
+                      <img
+                        src={cover}
+                        alt={title}
+                        loading="lazy"
+                        decoding="async"
+                        class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </a>
+                  )}
+                </div>
+              </article>
+            );
+          }
+
+          const { entry, Content } = item;
+          const { pubDate, tags = [], image, pinned, draft } = entry.data;
+          return (
+            <article
+              data-feed-type="moment"
+              class={`surface-card p-5 sm:p-6 ${pinned ? 'border-[var(--link)]/45' : ''}`}
             >
-              查看全部 {allPosts.length} 篇文章 →
-            </a>
-          </div>
-        )}
+              <div class="prose-moment">
+                <Content />
+              </div>
+
+              {image && (
+                <div class="mt-3.5">
+                  <img
+                    src={image}
+                    alt="随记配图"
+                    loading="lazy"
+                    decoding="async"
+                    class="max-h-80 w-auto max-w-full rounded-xl border border-[var(--line)] object-cover"
+                  />
+                </div>
+              )}
+
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--line)]/70 text-[11px] text-[var(--muted)]">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center gap-1 text-[var(--muted)]">
+                    <MessageCircle class="h-3 w-3 text-[var(--link)]" />
+                    <span>随记</span>
+                  </span>
+                  {pinned && (
+                    <span class="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-semibold text-[var(--link)]">
+                      置顶
+                    </span>
+                  )}
+                  {draft && (
+                    <span class="rounded-full bg-amber-500/15 px-2 py-0.5 font-semibold text-amber-600 dark:text-amber-400">
+                      草稿
+                    </span>
+                  )}
+                  {tags.map((tag) => (
+                    <span class="rounded-full border border-[var(--line)] bg-[var(--field-bg)] px-2 py-0.5 text-[var(--muted)]">
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+
+                <time datetime={pubDate.toISOString()} class="font-mono tabular-nums">
+                  {formatDateTime(pubDate)}
+                </time>
+              </div>
+            </article>
+          );
+        })}
       </div>
     ) : (
-      <div class="py-10 text-center space-y-3">
-        <p class="font-serif-title text-lg font-bold text-[var(--heading)]">暂无已发布博文</p>
+      <div class="surface-card p-10 text-center space-y-2.5">
+        <p class="font-serif-title text-lg font-bold text-[var(--heading)]">暂无内容</p>
         <p class="text-xs text-[var(--muted)]">
           前往
           <a href="/admin/" data-astro-prefetch="false" class="mx-1 text-[var(--link)] hover:underline">
             写作后台
           </a>
-          发布第一篇博客，或前往
-          <a href="/digests" class="mx-1 text-[var(--link)] hover:underline">
-            文摘栏目
-          </a>
-          品读诗词名赋。
+          发布第一篇博客或随记吧。
         </p>
       </div>
     )
@@ -70,7 +261,7 @@ const projects = (await getCollection('projects'))
 
   {
     projects.length > 0 && (
-      <section class="mt-10 border-t border-[var(--line)] pt-7">
+      <section class="surface-card mt-6 p-5 sm:p-6">
         <div class="mb-4 flex items-baseline justify-between">
           <h2 class="font-serif-title text-base font-bold text-[var(--heading)]">精选项目</h2>
           <a href="/projects" class="text-xs text-[var(--link)] hover:text-[var(--focus)] transition-colors">
@@ -111,3 +302,37 @@ const projects = (await getCollection('projects'))
     )
   }
 </BaseLayout>
+
+<script is:inline>
+  function initHomeFeedFilter() {
+    const btns = Array.from(document.querySelectorAll('.home-filter-btn'));
+    const items = Array.from(document.querySelectorAll('[data-feed-type]'));
+    if (btns.length === 0) return;
+
+    btns.forEach((btn) => {
+      if (btn.getAttribute('data-bound') === '1') return;
+      btn.setAttribute('data-bound', '1');
+
+      btn.addEventListener('click', () => {
+        const selected = btn.getAttribute('data-home-filter') || 'all';
+        btns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('border-[var(--link)]', active);
+          b.classList.toggle('bg-[var(--accent-soft)]', active);
+          b.classList.toggle('font-semibold', active);
+          b.classList.toggle('text-[var(--link)]', active);
+          b.classList.toggle('border-[var(--line)]', !active);
+          b.classList.toggle('bg-[var(--card-bg)]', !active);
+          b.classList.toggle('text-[var(--text)]', !active);
+        });
+
+        items.forEach((el) => {
+          const match = selected === 'all' || el.getAttribute('data-feed-type') === selected;
+          el.classList.toggle('hidden', !match);
+        });
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initHomeFeedFilter);
+</script>
