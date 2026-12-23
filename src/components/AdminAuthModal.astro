@@ -1,5 +1,5 @@
 ---
-import { X } from 'lucide-astro';
+import { RefreshCw, Trash2, X } from 'lucide-astro';
 import { SITE } from '../config/site';
 ---
 
@@ -94,15 +94,85 @@ import { SITE } from '../config/site';
       >
         媒体库
       </a>
+      <button
+        type="button"
+        id="site-open-trash-btn"
+        class="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--field-bg)]/50 py-2.5 font-medium text-[var(--muted)] transition hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+      >
+        <Trash2 class="h-3.5 w-3.5" />
+        <span>回收站</span>
+      </button>
     </div>
 
     <button
       type="button"
       id="site-auth-logout-btn"
-      class="mt-5 w-full rounded-xl border border-[var(--line)] py-2 text-xs text-[var(--muted)] transition hover:border-red-400/50 hover:text-red-500 cursor-pointer"
+      class="mt-4 w-full rounded-xl border border-[var(--line)] py-2 text-xs text-[var(--muted)] transition hover:border-red-400/50 hover:text-red-500 cursor-pointer"
     >
       退出认证
     </button>
+  </div>
+</dialog>
+
+<!-- Custom Confirm Dialog -->
+<dialog
+  id="site-confirm-dialog"
+  aria-label="操作确认"
+  class="m-auto w-[min(92vw,24rem)] rounded-2xl border border-[var(--line)] bg-[var(--card-bg)] p-6 text-[var(--text)] shadow-2xl backdrop:bg-black/45"
+>
+  <h3 id="site-confirm-title" class="font-serif-title text-base font-bold text-[var(--heading)]">确认操作</h3>
+  <p id="site-confirm-desc" class="mt-2 text-xs leading-relaxed text-[var(--muted)]"></p>
+  <div class="mt-5 flex items-center justify-end gap-2 text-xs">
+    <button
+      type="button"
+      id="site-confirm-cancel"
+      class="rounded-lg border border-[var(--line)] px-3.5 py-1.5 text-[var(--muted)] transition hover:text-[var(--heading)] cursor-pointer"
+    >
+      取消
+    </button>
+    <button
+      type="button"
+      id="site-confirm-ok"
+      class="rounded-lg bg-[var(--link)] px-3.5 py-1.5 font-medium text-white transition hover:bg-[var(--focus)] cursor-pointer"
+    >
+      确定
+    </button>
+  </div>
+</dialog>
+
+<!-- Trash Modal -->
+<dialog
+  id="site-trash-dialog"
+  aria-label="回收站"
+  class="m-auto w-[min(94vw,38rem)] max-h-[80vh] flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--card-bg)] p-0 text-[var(--text)] shadow-2xl backdrop:bg-black/50 open:flex"
+>
+  <div class="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
+    <div class="flex items-center gap-2">
+      <Trash2 class="h-4 w-4 text-[var(--link)]" />
+      <h2 class="font-serif-title text-base font-bold text-[var(--heading)]">回收站</h2>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        id="site-trash-refresh"
+        title="刷新"
+        class="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--field-bg)] hover:text-[var(--link)] cursor-pointer"
+      >
+        <RefreshCw class="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        id="site-trash-close"
+        aria-label="关闭"
+        class="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--field-bg)] hover:text-[var(--link)] cursor-pointer"
+      >
+        <X class="h-4 w-4" />
+      </button>
+    </div>
+  </div>
+
+  <div id="site-trash-list" class="flex-1 overflow-y-auto divide-y divide-[var(--line)] p-4 text-xs">
+    <p class="py-10 text-center text-[var(--muted)]">加载中...</p>
   </div>
 </dialog>
 
@@ -146,7 +216,106 @@ import { SITE } from '../config/site';
     window.setTimeout(() => {
       toast.classList.add('opacity-0', 'translate-y-4');
       toast.classList.remove('opacity-100', 'translate-y-0');
-    }, 2400);
+    }, 2600);
+  }
+
+  function openSiteConfirm(opts: {
+    title: string;
+    desc: string;
+    okText?: string;
+    danger?: boolean;
+  }): Promise<boolean> {
+    const dialog = document.getElementById('site-confirm-dialog') as HTMLDialogElement | null;
+    const titleEl = document.getElementById('site-confirm-title');
+    const descEl = document.getElementById('site-confirm-desc');
+    const okBtn = document.getElementById('site-confirm-ok');
+    const cancelBtn = document.getElementById('site-confirm-cancel');
+
+    if (!dialog || !okBtn || !cancelBtn) {
+      return Promise.resolve(false);
+    }
+
+    if (titleEl) titleEl.textContent = opts.title;
+    if (descEl) descEl.textContent = opts.desc;
+    okBtn.textContent = opts.okText || '确定';
+    okBtn.className = opts.danger
+      ? 'rounded-lg bg-red-600 px-3.5 py-1.5 font-medium text-white transition hover:bg-red-700 cursor-pointer'
+      : 'rounded-lg bg-[var(--link)] px-3.5 py-1.5 font-medium text-white transition hover:bg-[var(--focus)] cursor-pointer';
+
+    return new Promise((resolve) => {
+      const cleanup = (val: boolean) => {
+        okBtn.removeEventListener('click', onOk);
+        cancelBtn.removeEventListener('click', onCancel);
+        dialog.removeEventListener('cancel', onCancel);
+        dialog.removeEventListener('click', onBackdrop);
+        if (dialog.open) dialog.close();
+        resolve(val);
+      };
+      const onOk = () => cleanup(true);
+      const onCancel = () => cleanup(false);
+      const onBackdrop = (e: MouseEvent) => {
+        if (e.target === dialog) cleanup(false);
+      };
+
+      okBtn.addEventListener('click', onOk);
+      cancelBtn.addEventListener('click', onCancel);
+      dialog.addEventListener('cancel', onCancel);
+      dialog.addEventListener('click', onBackdrop);
+      dialog.showModal();
+    });
+  }
+
+  async function ghContents(path: string, init: RequestInit = {}) {
+    const token = getAdminToken();
+    const res = await fetch(`https://api.github.com/repos/${ADMIN_REPO}/contents/${path}`, {
+      ...init,
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        ...(init.headers || {}),
+      },
+    });
+    if (res.status === 401) {
+      setAdminToken('');
+      throw new Error('认证已过期，请重新认证');
+    }
+    return res;
+  }
+
+  async function moveGitHubFile(fromPath: string, toPath: string, commitMsg: string) {
+    const getRes = await ghContents(`${fromPath}?ref=${ADMIN_BRANCH}`);
+    if (!getRes.ok) throw new Error('读取源文件失败');
+    const src = (await getRes.json()) as { content: string; sha: string };
+    const cleanB64 = src.content.replace(/\s+/g, '');
+
+    let existingSha: string | undefined;
+    const checkDest = await ghContents(`${toPath}?ref=${ADMIN_BRANCH}`);
+    if (checkDest.ok) {
+      const existing = (await checkDest.json()) as { sha?: string };
+      existingSha = existing.sha;
+    }
+
+    const putRes = await ghContents(toPath, {
+      method: 'PUT',
+      body: JSON.stringify({
+        message: commitMsg,
+        content: cleanB64,
+        sha: existingSha,
+        branch: ADMIN_BRANCH,
+      }),
+    });
+    if (!putRes.ok) throw new Error('写入目标位置失败');
+
+    const delRes = await ghContents(fromPath, {
+      method: 'DELETE',
+      body: JSON.stringify({
+        message: commitMsg,
+        sha: src.sha,
+        branch: ADMIN_BRANCH,
+      }),
+    });
+    if (!delRes.ok) throw new Error('移除源文件失败');
   }
 
   function syncAuthDialogUI() {
@@ -163,6 +332,110 @@ import { SITE } from '../config/site';
     authedEl?.classList.toggle('hidden', !isAuthed);
   }
 
+  async function loadTrashList() {
+    const listEl = document.getElementById('site-trash-list');
+    if (!listEl) return;
+    listEl.innerHTML = '<p class="py-10 text-center text-[var(--muted)]">正在加载回收站...</p>';
+
+    const cols: Array<{ key: string; label: string }> = [
+      { key: 'blog', label: '文章' },
+      { key: 'moments', label: '随记' },
+      { key: 'digests', label: '文摘' },
+    ];
+
+    const entries: Array<{ col: string; label: string; name: string; path: string; sha: string }> = [];
+    for (const c of cols) {
+      try {
+        const res = await ghContents(`trash/${c.key}?ref=${ADMIN_BRANCH}`);
+        if (!res.ok) continue;
+        const items = (await res.json()) as Array<{
+          name: string;
+          path: string;
+          sha: string;
+          type: string;
+        }>;
+        items
+          .filter((i) => i.type === 'file' && i.name.endsWith('.md'))
+          .forEach((i) => entries.push({ col: c.key, label: c.label, name: i.name, path: i.path, sha: i.sha }));
+      } catch {}
+    }
+
+    entries.sort((a, b) => b.name.localeCompare(a.name));
+    if (entries.length === 0) {
+      listEl.innerHTML = '<p class="py-10 text-center text-[var(--muted)]">回收站为空</p>';
+      return;
+    }
+
+    listEl.innerHTML = '';
+    entries.forEach((item) => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-3 py-3 px-1';
+
+      const left = document.createElement('div');
+      left.className = 'min-w-0 flex-1 flex items-center gap-2';
+      const badge = document.createElement('span');
+      badge.className = 'shrink-0 rounded-full bg-[var(--field-bg)] px-2 py-0.5 text-[11px] text-[var(--muted)]';
+      badge.textContent = item.label;
+      const title = document.createElement('span');
+      title.className = 'truncate font-medium text-[var(--heading)]';
+      title.textContent = item.name.replace(/\.md$/, '');
+      left.append(badge, title);
+
+      const actions = document.createElement('div');
+      actions.className = 'shrink-0 flex items-center gap-2';
+
+      const restoreBtn = document.createElement('button');
+      restoreBtn.type = 'button';
+      restoreBtn.className = 'rounded-lg border border-[var(--line)] px-2.5 py-1 text-[11px] text-[var(--link)] hover:border-[var(--link)] cursor-pointer';
+      restoreBtn.textContent = '恢复';
+      restoreBtn.addEventListener('click', async () => {
+        const origPath = `src/content/${item.col}/${item.name}`;
+        try {
+          restoreBtn.disabled = true;
+          await moveGitHubFile(item.path, origPath, `chore(trash): restore ${item.name}`);
+          showAdminToast('已恢复，等待构建更新');
+          loadTrashList();
+        } catch (err) {
+          restoreBtn.disabled = false;
+          showAdminToast(err instanceof Error ? err.message : '恢复失败');
+        }
+      });
+
+      const hardDelBtn = document.createElement('button');
+      hardDelBtn.type = 'button';
+      hardDelBtn.className = 'rounded-lg border border-[var(--line)] px-2.5 py-1 text-[11px] text-red-500 hover:border-red-400 cursor-pointer';
+      hardDelBtn.textContent = '彻底删除';
+      hardDelBtn.addEventListener('click', async () => {
+        const ok = await openSiteConfirm({
+          title: '彻底删除',
+          desc: `将永久删除「${item.name}」，删除后不可恢复。`,
+          okText: '彻底删除',
+          danger: true,
+        });
+        if (!ok) return;
+        try {
+          const res = await ghContents(item.path, {
+            method: 'DELETE',
+            body: JSON.stringify({
+              message: `chore(trash): permanently delete ${item.name}`,
+              sha: item.sha,
+              branch: ADMIN_BRANCH,
+            }),
+          });
+          if (!res.ok) throw new Error('彻底删除失败');
+          showAdminToast('已彻底删除');
+          loadTrashList();
+        } catch (err) {
+          showAdminToast(err instanceof Error ? err.message : '彻底删除失败');
+        }
+      });
+
+      actions.append(restoreBtn, hardDelBtn);
+      row.append(left, actions);
+      listEl.appendChild(row);
+    });
+  }
+
   function initAdminAuth() {
     syncAuthDialogUI();
 
@@ -174,6 +447,11 @@ import { SITE } from '../config/site';
     const patForm = document.getElementById('site-auth-pat-form') as HTMLFormElement | null;
     const patInput = document.getElementById('site-auth-pat-input') as HTMLInputElement | null;
     const logoutBtn = document.getElementById('site-auth-logout-btn');
+    const openTrashBtn = document.getElementById('site-open-trash-btn');
+
+    const trashDialog = document.getElementById('site-trash-dialog') as HTMLDialogElement | null;
+    const trashClose = document.getElementById('site-trash-close');
+    const trashRefresh = document.getElementById('site-trash-refresh');
 
     if (footerBtn && !footerBtn.dataset.bound) {
       footerBtn.dataset.bound = '1';
@@ -183,11 +461,26 @@ import { SITE } from '../config/site';
       });
     }
 
+    if (trashDialog && !trashDialog.dataset.bound) {
+      trashDialog.dataset.bound = '1';
+      trashClose?.addEventListener('click', () => trashDialog.close());
+      trashRefresh?.addEventListener('click', loadTrashList);
+      trashDialog.addEventListener('click', (e) => {
+        if (e.target === trashDialog) trashDialog.close();
+      });
+    }
+
     if (dialog && !dialog.dataset.bound) {
       dialog.dataset.bound = '1';
       closeBtn?.addEventListener('click', () => dialog.close());
       dialog.addEventListener('click', (e) => {
         if (e.target === dialog) dialog.close();
+      });
+
+      openTrashBtn?.addEventListener('click', () => {
+        dialog.close();
+        trashDialog?.showModal();
+        loadTrashList();
       });
 
       oauthBtn?.addEventListener('click', () => {
@@ -259,60 +552,61 @@ import { SITE } from '../config/site';
     if (!win.__sbAdminDeleteBound) {
       win.__sbAdminDeleteBound = true;
       document.addEventListener('click', async (e) => {
-        const target = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-admin-delete-path]');
+        const restoreBtn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-admin-restore-trash]');
+        if (restoreBtn) {
+          const trashPath = restoreBtn.dataset.adminRestoreTrash;
+          const origPath = restoreBtn.dataset.adminRestoreOrig;
+          if (!trashPath || !origPath) return;
+          try {
+            restoreBtn.disabled = true;
+            restoreBtn.textContent = '恢复中...';
+            await moveGitHubFile(trashPath, origPath, `chore(trash): undo ${origPath.split('/').pop()}`);
+            restoreBtn.closest('article')?.classList.remove('opacity-55');
+            delete restoreBtn.dataset.adminRestoreTrash;
+            delete restoreBtn.dataset.adminRestoreOrig;
+            restoreBtn.dataset.adminDeletePath = origPath;
+            restoreBtn.textContent = '删除';
+            restoreBtn.className = 'hover:text-red-500 transition-colors cursor-pointer';
+            restoreBtn.disabled = false;
+            showAdminToast('已从回收站恢复');
+          } catch (err) {
+            restoreBtn.disabled = false;
+            restoreBtn.textContent = '已移入回收站 · 撤销';
+            showAdminToast(err instanceof Error ? err.message : '恢复失败');
+          }
+          return;
+        }
+
+        const target = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-admin-delete-path]');
         if (!target) return;
 
         const path = target.dataset.adminDeletePath;
-        const title = target.dataset.adminDeleteTitle || path;
-        const redirect = target.dataset.adminDeleteRedirect;
+        const title = target.dataset.adminDeleteTitle || path || '';
         const token = getAdminToken();
         if (!path || !token) return;
 
-        if (!window.confirm(`确定要永久删除「${title}」吗？`)) return;
+        const ok = await openSiteConfirm({
+          title: '移入回收站',
+          desc: `将「${title}」移入回收站？文章不会立即从当前页面消失，也可随时在「已认证 → 回收站」恢复。`,
+          okText: '移入回收站',
+        });
+        if (!ok) return;
 
+        const trashPath = path.replace(/^src\/content\//, 'trash/');
         try {
-          const getRes = await fetch(
-            `https://api.github.com/repos/${ADMIN_REPO}/contents/${path}?ref=${ADMIN_BRANCH}`,
-            {
-              headers: {
-                Accept: 'application/vnd.github+json',
-                Authorization: `Bearer ${token}`,
-              },
-            },
-          );
-          if (getRes.status === 401) {
-            setAdminToken('');
-            showAdminToast('认证已过期，请重新认证');
-            return;
-          }
-          if (!getRes.ok) throw new Error('读取文件信息失败');
-          const info = (await getRes.json()) as { sha: string };
-
-          const delRes = await fetch(`https://api.github.com/repos/${ADMIN_REPO}/contents/${path}`, {
-            method: 'DELETE',
-            headers: {
-              Accept: 'application/vnd.github+json',
-              Authorization: `Bearer ${token}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              message: `chore(admin): delete ${path.split('/').pop()}`,
-              sha: info.sha,
-              branch: ADMIN_BRANCH,
-            }),
-          });
-          if (!delRes.ok) throw new Error('删除失败');
-
-          showAdminToast('已删除，等待构建更新');
-          if (redirect) {
-            window.setTimeout(() => {
-              window.location.href = redirect;
-            }, 600);
-          } else {
-            target.closest('article')?.remove();
-          }
+          target.disabled = true;
+          await moveGitHubFile(path, trashPath, `chore(trash): soft delete ${path.split('/').pop()}`);
+          target.closest('article')?.classList.add('opacity-55');
+          delete target.dataset.adminDeletePath;
+          target.dataset.adminRestoreTrash = trashPath;
+          target.dataset.adminRestoreOrig = path;
+          target.textContent = '已移入回收站 · 撤销';
+          target.className = 'text-amber-600 dark:text-amber-400 hover:underline cursor-pointer';
+          target.disabled = false;
+          showAdminToast('已移入回收站，可在回收站恢复');
         } catch (err) {
-          showAdminToast(err instanceof Error ? err.message : '删除失败');
+          target.disabled = false;
+          showAdminToast(err instanceof Error ? err.message : '移入回收站失败');
         }
       });
     }

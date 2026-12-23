@@ -567,6 +567,32 @@ import { SITE } from '../config/site';
       </div>
     </dialog>
 
+    <!-- Custom Confirm Dialog -->
+    <dialog
+      id="write-confirm-dialog"
+      aria-label="操作确认"
+      class="m-auto w-[min(92vw,24rem)] rounded-2xl border border-[var(--line)] bg-[var(--card-bg)] p-6 text-[var(--text)] shadow-2xl backdrop:bg-black/45"
+    >
+      <h3 id="write-confirm-title" class="font-serif-title text-base font-bold text-[var(--heading)]">确认操作</h3>
+      <p id="write-confirm-desc" class="mt-2 text-xs leading-relaxed text-[var(--muted)]"></p>
+      <div class="mt-5 flex items-center justify-end gap-2 text-xs">
+        <button
+          type="button"
+          id="write-confirm-cancel"
+          class="rounded-lg border border-[var(--line)] px-3.5 py-1.5 text-[var(--muted)] transition hover:text-[var(--heading)] cursor-pointer"
+        >
+          取消
+        </button>
+        <button
+          type="button"
+          id="write-confirm-ok"
+          class="rounded-lg bg-[var(--link)] px-3.5 py-1.5 font-medium text-white transition hover:bg-[var(--focus)] cursor-pointer"
+        >
+          确定
+        </button>
+      </div>
+    </dialog>
+
     <!-- Toast -->
     <div
       id="write-toast"
@@ -668,6 +694,48 @@ import { SITE } from '../config/site';
       const propDraft = document.getElementById('prop-draft') as HTMLInputElement | null;
       const propFilename = document.getElementById('prop-filename') as HTMLInputElement | null;
       const toastEl = document.getElementById('write-toast');
+
+      function openWriteConfirm(opts: {
+        title: string;
+        desc: string;
+        okText?: string;
+        danger?: boolean;
+      }): Promise<boolean> {
+        const dialog = document.getElementById('write-confirm-dialog') as HTMLDialogElement | null;
+        const titleEl = document.getElementById('write-confirm-title');
+        const descEl = document.getElementById('write-confirm-desc');
+        const okBtn = document.getElementById('write-confirm-ok');
+        const cancelBtn = document.getElementById('write-confirm-cancel');
+        if (!dialog || !okBtn || !cancelBtn) return Promise.resolve(false);
+
+        if (titleEl) titleEl.textContent = opts.title;
+        if (descEl) descEl.textContent = opts.desc;
+        okBtn.textContent = opts.okText || '确定';
+        okBtn.className = opts.danger
+          ? 'rounded-lg bg-red-600 px-3.5 py-1.5 font-medium text-white transition hover:bg-red-700 cursor-pointer'
+          : 'rounded-lg bg-[var(--link)] px-3.5 py-1.5 font-medium text-white transition hover:bg-[var(--focus)] cursor-pointer';
+
+        return new Promise((resolve) => {
+          const cleanup = (val: boolean) => {
+            okBtn.removeEventListener('click', onOk);
+            cancelBtn.removeEventListener('click', onCancel);
+            dialog.removeEventListener('cancel', onCancel);
+            dialog.removeEventListener('click', onBackdrop);
+            if (dialog.open) dialog.close();
+            resolve(val);
+          };
+          const onOk = () => cleanup(true);
+          const onCancel = () => cleanup(false);
+          const onBackdrop = (e: MouseEvent) => {
+            if (e.target === dialog) cleanup(false);
+          };
+          okBtn.addEventListener('click', onOk);
+          cancelBtn.addEventListener('click', onCancel);
+          dialog.addEventListener('cancel', onCancel);
+          dialog.addEventListener('click', onBackdrop);
+          dialog.showModal();
+        });
+      }
 
       function showToast(msg: string) {
         if (!toastEl) return;
@@ -1125,21 +1193,46 @@ import { SITE } from '../config/site';
             delBtn.className = 'shrink-0 p-1 text-[var(--muted)] hover:text-red-500 cursor-pointer';
             delBtn.innerHTML = '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
             delBtn.addEventListener('click', async () => {
-              if (!window.confirm(`确定要永久删除「${file.name}」吗？`)) return;
+              const ok = await openWriteConfirm({
+                title: '移入回收站',
+                desc: `将「${file.name}」移入回收站？可随时在主页「已认证 → 回收站」恢复。`,
+                okText: '移入回收站',
+              });
+              if (!ok) return;
               try {
+                const src = (await ghRequest(`${file.path}?ref=${BRANCH}`)) as {
+                  content: string;
+                  sha: string;
+                };
+                const trashPath = file.path.replace(/^src\/content\//, 'trash/');
+                let existingSha: string | undefined;
+                try {
+                  const existing = (await ghRequest(`${trashPath}?ref=${BRANCH}`)) as { sha?: string };
+                  existingSha = existing.sha;
+                } catch {}
+
+                await ghRequest(trashPath, {
+                  method: 'PUT',
+                  body: JSON.stringify({
+                    message: `chore(trash): move ${file.name} to trash`,
+                    content: src.content.replace(/\s+/g, ''),
+                    sha: existingSha,
+                    branch: BRANCH,
+                  }),
+                });
                 await ghRequest(file.path, {
                   method: 'DELETE',
                   body: JSON.stringify({
-                    message: `chore(write): delete ${file.name}`,
-                    sha: file.sha,
+                    message: `chore(trash): soft delete ${file.name}`,
+                    sha: src.sha,
                     branch: BRANCH,
                   }),
                 });
                 if (currentPath === file.path) resetEditor(activeCol);
-                showToast('已删除，等待 Vercel 重新构建');
+                showToast('已移入回收站');
                 loadFileList();
               } catch (err) {
-                showToast(err instanceof Error ? err.message : '删除失败');
+                showToast(err instanceof Error ? err.message : '移入回收站失败');
               }
             });
 
