@@ -515,3 +515,9 @@ html:not(.dark) .astro-code span {
 html:not([data-admin='true']) .admin-only {
   display: none !important;
 }
+
+.prose-moment img,
+.prose img,
+img[data-zoomable] {
+  cursor: zoom-in;
+}

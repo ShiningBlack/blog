@@ -1,0 +1,164 @@
+---
+import { ChevronLeft, ChevronRight, X } from 'lucide-astro';
+---
+
+<dialog
+  id="site-image-lightbox"
+  aria-label="图片放大预览"
+  class="fixed inset-0 m-0 h-screen w-screen max-h-none max-w-none bg-black/90 p-0 text-white backdrop:bg-black/80"
+>
+  <div class="relative flex h-full w-full flex-col">
+    <div class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 text-xs text-white/80">
+      <span id="site-lb-caption" class="min-w-0 truncate"></span>
+      <div class="flex shrink-0 items-center gap-3">
+        <span id="site-lb-counter" class="font-mono text-white/60 tabular-nums"></span>
+        <a
+          id="site-lb-original"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="rounded border border-white/20 px-2.5 py-1 text-white/85 transition hover:border-white/50 hover:text-white"
+        >
+          原图 ↗
+        </a>
+        <button
+          type="button"
+          id="site-lb-close"
+          aria-label="关闭"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/80 transition hover:bg-white/15 hover:text-white cursor-pointer"
+        >
+          <X class="h-5 w-5" />
+        </button>
+      </div>
+    </div>
+
+    <div
+      id="site-lb-stage"
+      class="relative flex min-h-0 flex-1 items-center justify-center px-3 pb-6 sm:px-14 select-none"
+    >
+      <button
+        type="button"
+        id="site-lb-prev"
+        aria-label="上一张"
+        class="hidden absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/85 transition hover:bg-white/25 hover:text-white cursor-pointer"
+      >
+        <ChevronLeft class="h-5 w-5" />
+      </button>
+
+      <img
+        id="site-lb-img"
+        src=""
+        alt=""
+        class="max-h-[86vh] max-w-[92vw] rounded object-contain shadow-2xl"
+      />
+
+      <button
+        type="button"
+        id="site-lb-next"
+        aria-label="下一张"
+        class="hidden absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/85 transition hover:bg-white/25 hover:text-white cursor-pointer"
+      >
+        <ChevronRight class="h-5 w-5" />
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const ZOOM_SELECTOR = '.prose-moment img, .prose img, img[data-zoomable]';
+
+  function initSiteImageLightbox() {
+    const win = window as Window & { __sbImageLightboxBound?: boolean };
+    if (win.__sbImageLightboxBound) return;
+    win.__sbImageLightboxBound = true;
+
+    let currentGroup: HTMLImageElement[] = [];
+    let currentIndex = 0;
+
+    const getEls = () => ({
+      dialog: document.getElementById('site-image-lightbox') as HTMLDialogElement | null,
+      img: document.getElementById('site-lb-img') as HTMLImageElement | null,
+      caption: document.getElementById('site-lb-caption'),
+      counter: document.getElementById('site-lb-counter'),
+      original: document.getElementById('site-lb-original') as HTMLAnchorElement | null,
+      prevBtn: document.getElementById('site-lb-prev'),
+      nextBtn: document.getElementById('site-lb-next'),
+    });
+
+    const renderCurrent = () => {
+      const { img, caption, counter, original, prevBtn, nextBtn } = getEls();
+      const target = currentGroup[currentIndex];
+      if (!target || !img) return;
+
+      const src = target.currentSrc || target.src;
+      img.src = src;
+      img.alt = target.alt || '';
+      if (caption) caption.textContent = target.alt || '';
+      if (original) original.href = src;
+
+      const multi = currentGroup.length > 1;
+      if (counter) counter.textContent = multi ? `${currentIndex + 1} / ${currentGroup.length}` : '';
+      prevBtn?.classList.toggle('hidden', !multi);
+      prevBtn?.classList.toggle('inline-flex', multi);
+      nextBtn?.classList.toggle('hidden', !multi);
+      nextBtn?.classList.toggle('inline-flex', multi);
+    };
+
+    const step = (delta: number) => {
+      if (currentGroup.length <= 1) return;
+      currentIndex = (currentIndex + delta + currentGroup.length) % currentGroup.length;
+      renderCurrent();
+    };
+
+    document.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+
+      if (target.closest('#site-lb-close')) {
+        getEls().dialog?.close();
+        return;
+      }
+      if (target.closest('#site-lb-prev')) {
+        step(-1);
+        return;
+      }
+      if (target.closest('#site-lb-next')) {
+        step(1);
+        return;
+      }
+      if (target.id === 'site-lb-stage' || target.id === 'site-image-lightbox') {
+        getEls().dialog?.close();
+        return;
+      }
+
+      const imgEl = target.closest<HTMLImageElement>(ZOOM_SELECTOR);
+      if (!imgEl) return;
+      if (imgEl.closest('a[href]')) return;
+
+      const scope = imgEl.closest('article') || document;
+      const list = Array.from(scope.querySelectorAll<HTMLImageElement>(ZOOM_SELECTOR)).filter(
+        (el) => !el.closest('a[href]'),
+      );
+      currentGroup = list.length > 0 ? list : [imgEl];
+      currentIndex = Math.max(0, currentGroup.indexOf(imgEl));
+
+      renderCurrent();
+      const { dialog } = getEls();
+      if (dialog && !dialog.open) dialog.showModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const { dialog } = getEls();
+      if (!dialog?.open) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        step(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        step(1);
+      }
+    });
+  }
+
+  document.addEventListener('astro:page-load', initSiteImageLightbox);
+</script>
