@@ -1,103 +1,93 @@
 ---
-import { ArrowRight } from 'lucide-astro';
-import { formatDotDate, getReadingStats, type BlogPost } from '../utils/blog';
+import type { BlogPost } from '../utils/blog';
 
 interface Props {
   post: BlogPost;
-  index?: number;
 }
 
-const { post, index = 0 } = Astro.props;
+const { post } = Astro.props;
 const { title, description, pubDate, category, cover, pinned, draft, password } = post.data;
-const stats = getReadingStats(post.body);
-const facetClass = `facet-${index % 5}`;
+
+const monthDay = `${String(pubDate.getMonth() + 1).padStart(2, '0')}-${String(pubDate.getDate()).padStart(2, '0')}`;
 ---
 
-<article class="group border-b border-[var(--line)] py-6 first:pt-2">
-  <div class={cover ? 'grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_28%] sm:gap-7 items-center' : ''}>
-    <div class="min-w-0">
-      <!-- Eyebrow: Facet Diamond + Status + Category + Date + Read Time -->
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)]">
-        <span class={`facet-marker ${facetClass}`} aria-hidden="true" />
-        {
-          pinned && (
-            <span class="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[0.7rem] font-semibold text-[var(--link)]">
-              <svg class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="m16 12 2 2v2h-5v6l-1 1-1-1v-6H6v-2l2-2V5H7V3h10v2h-1z" />
-              </svg>
-              <span>置顶</span>
-            </span>
-          )
-        }
-        {draft && <span class="font-semibold text-amber-600 dark:text-amber-400">草稿</span>}
-        {
-          password && (
-            <span class="inline-flex items-center gap-1 rounded-full bg-[var(--field-bg)] border border-[var(--line)] px-2 py-0.5 text-[0.7rem] font-medium text-[var(--muted)]">
-              🔒 密码保护
-            </span>
-          )
-        }
-        <a
-          href={`/categories/${encodeURIComponent(category)}/`}
-          class="transition-colors hover:text-[var(--link)]"
-        >
-          {category}
-        </a>
-        <span>·</span>
-        <time datetime={pubDate.toISOString()} class="font-mono tabular-nums">
-          {formatDotDate(pubDate)}
-        </time>
-        <span>·</span>
-        <span>约 {stats.minutes} 分钟阅读</span>
-      </div>
+<article class="group relative grid grid-cols-[44px_20px_minmax(0,1fr)] items-stretch">
+  <!-- Left MM-DD -->
+  <div class="pt-4 pr-1 text-right font-mono text-xs text-[var(--muted)] tabular-nums">
+    <time datetime={pubDate.toISOString()}>{monthDay}</time>
+  </div>
 
-      <!-- Serif Title -->
-      <h2 class="font-serif-title mt-2 text-[clamp(21px,1.5vw,25px)] font-bold leading-snug text-[var(--heading)]">
-        <a
-          href={`/blog/${post.id}/`}
-          class="transition-colors group-hover:text-[var(--link)]"
-        >
-          {title}
-        </a>
-      </h2>
+  <!-- Dashed Timeline Rail & Node -->
+  <div class="relative flex justify-center">
+    <span class="absolute top-0 bottom-0 w-px border-l border-dashed border-[var(--line)]" aria-hidden="true" />
+    <span
+      class={`relative z-10 mt-[1.3rem] h-2 w-2 rounded-full transition-all duration-200 ${
+        pinned
+          ? 'bg-[var(--link)] ring-4 ring-[var(--accent-soft)]'
+          : 'bg-[var(--muted)]/40 group-hover:bg-[var(--link)] group-hover:scale-125'
+      }`}
+      aria-hidden="true"
+    />
+  </div>
 
-      <!-- Excerpt -->
-      {
-        description && (
-          <p class="mt-2.5 text-sm leading-relaxed text-[var(--muted)] line-clamp-2">
+  <!-- Right Content -->
+  <div class="pb-7 pt-3.5 pl-2 sm:pl-3 min-w-0">
+    <div class={cover ? 'grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_140px] items-start' : ''}>
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="font-serif-title text-[1.08rem] sm:text-[1.15rem] font-bold leading-snug text-[var(--heading)]">
+            <a href={`/blog/${post.id}/`} class="transition-colors group-hover:text-[var(--link)]">
+              {title}
+            </a>
+          </h3>
+
+          {pinned && (
+            <span class="inline-flex items-center rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[0.68rem] font-semibold text-[var(--link)]">
+              置顶
+            </span>
+          )}
+          {draft && (
+            <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[0.68rem] font-semibold text-amber-600 dark:text-amber-400">
+              草稿
+            </span>
+          )}
+          {password && (
+            <span class="inline-flex items-center rounded-full border border-[var(--line)] bg-[var(--field-bg)] px-2 py-0.5 text-[0.68rem] text-[var(--muted)]">
+              🔒 加密
+            </span>
+          )}
+        </div>
+
+        {description && (
+          <p class="mt-1.5 text-[13.5px] leading-relaxed text-[var(--muted)] line-clamp-2">
             {description}
           </p>
-        )
-      }
+        )}
 
-      <!-- Read More -->
-      <div class="mt-3.5">
-        <a
-          href={`/blog/${post.id}/`}
-          class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--link)] transition-colors hover:text-[var(--focus)]"
-        >
-          <span>阅读全文</span>
-          <ArrowRight class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-        </a>
+        <div class="mt-2 flex items-center gap-2 text-[11px] text-[var(--muted)]/85">
+          <a
+            href={`/categories/${encodeURIComponent(category)}/`}
+            class="hover:text-[var(--link)] transition-colors"
+          >
+            {category}
+          </a>
+        </div>
       </div>
-    </div>
 
-    <!-- Optional Right-Aligned 16:9 Thumbnail -->
-    {
-      cover && (
+      {cover && (
         <a
           href={`/blog/${post.id}/`}
-          class="block overflow-hidden rounded-[3px] border border-[var(--line)] bg-[var(--field-bg)] aspect-video"
+          class="block overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--field-bg)] aspect-video"
         >
           <img
             src={cover}
             alt={title}
             loading="lazy"
             decoding="async"
-            class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         </a>
-      )
-    }
+      )}
+    </div>
   </div>
 </article>

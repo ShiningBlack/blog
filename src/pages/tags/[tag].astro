@@ -31,7 +31,7 @@ const { tag, posts } = Astro.props;
     <p class="mt-2 text-sm text-[var(--muted)]">{posts.length} 篇文章</p>
   </header>
 
-  <div class="mt-4">
-    {posts.map((post, idx) => <PostCard post={post} index={idx} />)}
+  <div class="mt-6">
+    {posts.map((post) => <PostCard post={post} />)}
   </div>
 </BaseLayout>

@@ -2,17 +2,20 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --nav-bg: #f8f9fa;
+  --page-bg: #f5f7f9;
+  --card-bg: #ffffff;
   --content-bg: #ffffff;
-  --field-bg: #f1f3f4;
-  --heading: #202124;
+  --field-bg: #f3f5f8;
+  --nav-bg: rgba(255, 255, 255, 0.88);
+  --heading: #1f2328;
   --text: #3c4043;
-  --muted: #5f6368;
-  --line: #e8eaed;
+  --muted: #6e7781;
+  --line: #eaeef2;
   --link: #1a73e8;
   --focus: #1557b0;
   --accent-soft: #e8f0fe;
   --emblem: #3c4043;
+  --card-shadow: 0 1px 3px rgba(16, 24, 40, 0.04), 0 6px 20px rgba(16, 24, 40, 0.03);
 
   --sans: "Plus Jakarta Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -25,17 +28,20 @@
 }
 
 html.dark {
-  --nav-bg: #1e1f20;
-  --content-bg: #131314;
-  --field-bg: #202124;
+  --page-bg: #131314;
+  --card-bg: #1e1f20;
+  --content-bg: #1e1f20;
+  --field-bg: #26282b;
+  --nav-bg: rgba(30, 31, 32, 0.88);
   --heading: #e8eaed;
   --text: #bdc1c6;
   --muted: #9aa0a6;
-  --line: #303134;
+  --line: #2f3136;
   --link: #8ab4f8;
   --focus: #aecbfa;
   --accent-soft: #1f2a3d;
   --emblem: #bdc1c6;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.2);
 }
 
 html[data-font-size="sm"] {
@@ -60,7 +66,7 @@ html[data-font-family="sans"] {
 
 @layer base {
   html {
-    background-color: var(--content-bg);
+    background-color: var(--page-bg);
     color: var(--text);
     font-family: var(--reading-font-family);
     scroll-behavior: smooth;
@@ -71,7 +77,9 @@ html[data-font-family="sans"] {
 
   body {
     min-height: 100vh;
-    background-color: var(--content-bg);
+    display: flex;
+    flex-direction: column;
+    background-color: var(--page-bg);
     color: var(--text);
     font-size: 15px;
     line-height: 1.75;
@@ -87,58 +95,13 @@ html[data-font-family="sans"] {
   font-family: var(--reading-font-family);
 }
 
-/* Split Shell Layout (~30% Sidebar / ~70% Main) */
-.site-sidebar {
-  background-color: var(--nav-bg);
-  border-right: 1px solid var(--line);
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
-}
-
-.site-main {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  transition: margin-left 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@media (min-width: 1024px) {
-  .site-sidebar {
-    width: clamp(300px, 30%, 440px);
-  }
-
-  .site-main {
-    margin-left: clamp(300px, 30%, 440px);
-  }
-
-  body.sidebar-collapsed .site-sidebar {
-    transform: translateX(-100%);
-  }
-
-  body.sidebar-collapsed .site-main {
-    margin-left: 0;
-  }
-}
-
-.content-frame {
-  width: min(880px, calc(100% - 40px));
-  margin-left: auto;
-  margin-right: auto;
-}
-
-@media (min-width: 640px) {
-  .content-frame {
-    width: min(880px, calc(100% - 88px));
-  }
-}
-
-.content-frame--narrow {
-  width: min(760px, calc(100% - 40px));
-}
-
-@media (min-width: 640px) {
-  .content-frame--narrow {
-    width: min(760px, calc(100% - 88px));
-  }
+/* Airy Pure-White / Dark Elevated Surface Card */
+.surface-card {
+  background-color: var(--card-bg);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  box-shadow: var(--card-shadow);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 /* Warm Literary Jewel-Tone Faceted Diamond Markers */
@@ -165,22 +128,6 @@ html[data-font-family="sans"] {
 }
 .facet-4 {
   background: conic-gradient(from 45deg, #669df6, #4285f4, #aecbfa, #1a73e8);
-}
-
-/* Top-right subtle Google concentric quarter-arc motif */
-.facet-corner {
-  position: fixed;
-  top: 0;
-  right: 0;
-  width: 140px;
-  height: 140px;
-  pointer-events: none;
-  z-index: 10;
-  opacity: 0.75;
-}
-
-html.dark .facet-corner {
-  opacity: 0.55;
 }
 
 /* Shiki dual-theme support */

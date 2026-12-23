@@ -4,12 +4,16 @@ import { SITE } from '../config/site';
 const year = new Date().getFullYear();
 ---
 
-<footer class="mt-auto pt-12 pb-8">
-  <div class="content-frame flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-[var(--line)] pt-5 text-xs text-[var(--muted)]">
+<footer class="mx-auto mt-auto w-full max-w-[1080px] px-4 sm:px-6 pb-10 pt-2">
+  <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[var(--muted)]">
     <p>© {year} {SITE.author}</p>
     <div class="flex items-center gap-4">
-      <a href="/rss.xml" class="hover:text-[var(--link)] transition-colors">RSS</a>
-      <a href="/admin/" class="hover:text-[var(--link)] transition-colors">写作后台</a>
+      <a href="/rss.xml" data-astro-prefetch="false" class="hover:text-[var(--link)] transition-colors">
+        RSS
+      </a>
+      <a href="/admin/" data-astro-prefetch="false" class="hover:text-[var(--link)] transition-colors">
+        写作后台
+      </a>
     </div>
   </div>
 </footer>

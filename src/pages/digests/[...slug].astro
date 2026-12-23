@@ -41,7 +41,7 @@ const permalink = new URL(`/digests/${item.id}/`, SITE.url).toString();
   description={description || title}
   image={cover}
   type="article"
-  narrow={true}
+  layout="reading"
 >
   <article data-pagefind-body={isLocked ? undefined : true}>
     <header class="pb-8 border-b border-[var(--line)]">

@@ -28,7 +28,7 @@ const isLocked = Boolean(password);
 const permalink = new URL(`/blog/${post.id}/`, SITE.url).toString();
 ---
 
-<BaseLayout title={`${title} | ${SITE.title}`} description={description} image={cover} type="article" narrow={true}>
+<BaseLayout title={`${title} | ${SITE.title}`} description={description} image={cover} type="article" layout="reading">
   <article data-pagefind-body={isLocked ? undefined : true}>
     <header class="pb-8 border-b border-[var(--line)]">
       <!-- Eyebrow -->
