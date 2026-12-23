@@ -6,11 +6,11 @@ export interface NavItem {
 export const SITE = {
   title: 'ShiningBlack',
   subtitle: '00后，玄学爱好者，深度Vibe Coding',
-  description: 'ShiningBlack 的个人技术博客，记录断命笔记、学习笔记与日常随笔。',
+  description: 'Shine 的个人博客',
   url: 'https://www.shiningblack.xyz',
   author: 'ShiningBlack',
   avatar: '/avatar.jpg',
-  email: '2282669851@qq.com',
+  email: 'shiningblack2001@outlook.com',
   github: 'https://github.com/ShiningBlack',
   repo: 'ShiningBlack/blog',
   nav: [

@@ -242,7 +242,7 @@ function formatDateTime(date: Date): string {
               </div>
 
               {image && (
-                <div class="mt-3.5">
+                <div data-moment-cover-wrap class="mt-3.5">
                   <img
                     src={image}
                     alt="随记配图"
@@ -394,5 +394,57 @@ function formatDateTime(date: Date): string {
     });
   }
 
-  document.addEventListener('astro:page-load', initHomeFeedFilter);
+  function layoutMomentGalleries() {
+    const cards = document.querySelectorAll('article[data-feed-type="moment"]');
+    cards.forEach((card) => {
+      if (card.getAttribute('data-gallery-ready') === '1') return;
+      card.setAttribute('data-gallery-ready', '1');
+
+      const prose = card.querySelector('.prose-moment');
+      if (!prose) return;
+      const coverWrap = card.querySelector('[data-moment-cover-wrap]');
+      const proseImgs = Array.from(prose.querySelectorAll('img'));
+      const coverImgs = coverWrap ? Array.from(coverWrap.querySelectorAll('img')) : [];
+      const imgs = [...proseImgs, ...coverImgs];
+      if (imgs.length === 0) return;
+
+      const count = imgs.length;
+      const countKey =
+        count === 1 ? '1' : count === 2 ? '2' : count === 3 ? '3' : count === 4 ? '4' : 'many';
+
+      const grid = document.createElement('div');
+      grid.className = 'moment-gallery';
+      grid.setAttribute('data-count', countKey);
+
+      imgs.forEach((img) => {
+        const prev = img.previousSibling;
+        if (prev && prev.nodeName === 'BR') prev.remove();
+        const next = img.nextSibling;
+        if (next && next.nodeName === 'BR') next.remove();
+
+        img.setAttribute('data-zoomable', '');
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.className = '';
+        grid.appendChild(img);
+      });
+
+      Array.from(prose.querySelectorAll('p')).forEach((p) => {
+        if (!p.textContent?.trim() && p.querySelectorAll('img, video, iframe').length === 0) {
+          p.remove();
+        }
+      });
+      if (coverWrap && coverWrap.querySelectorAll('img').length === 0) {
+        coverWrap.remove();
+      }
+
+      prose.insertAdjacentElement('afterend', grid);
+    });
+  }
+
+  layoutMomentGalleries();
+  document.addEventListener('astro:page-load', () => {
+    layoutMomentGalleries();
+    initHomeFeedFilter();
+  });
 </script>
