@@ -1,0 +1,322 @@
+---
+import { X } from 'lucide-astro';
+import { SITE } from '../config/site';
+---
+
+<dialog
+  id="site-auth-dialog"
+  aria-label="管理员认证"
+  class="m-auto w-[min(92vw,22rem)] rounded-2xl border border-[var(--line)] bg-[var(--card-bg)] p-6 text-center text-[var(--text)] shadow-2xl backdrop:bg-black/45"
+>
+  <button
+    type="button"
+    id="site-auth-close"
+    aria-label="关闭"
+    class="absolute top-3.5 right-3.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--field-bg)] hover:text-[var(--link)] cursor-pointer"
+  >
+    <X class="h-4 w-4" />
+  </button>
+
+  <img
+    src={SITE.avatar}
+    alt={SITE.author}
+    class="mx-auto h-14 w-14 rounded-full border border-[var(--line)] object-cover"
+  />
+
+  <!-- Unauthenticated View -->
+  <div id="site-auth-guest" class="mt-3">
+    <h2 class="font-serif-title text-lg font-bold text-[var(--heading)]">管理员认证</h2>
+
+    <button
+      type="button"
+      id="site-auth-oauth-btn"
+      class="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--link)] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[var(--focus)] cursor-pointer"
+    >
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 .297c-6.63 0-12 5.373-12 12c0 5.303 3.438 9.8 8.205 11.385c.6.113.82-.258.82-.577c0-.285-.01-1.04-.015-2.04c-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729c1.205.084 1.838 1.236 1.838 1.236c1.07 1.835 2.809 1.305 3.495.998c.108-.776.417-1.305.76-1.605c-2.665-.3-5.466-1.332-5.466-5.93c0-1.31.465-2.38 1.235-3.22c-.135-.303-.54-1.523.105-3.176c0 0 1.005-.322 3.3 1.23c.96-.267 1.98-.399 3-.405c1.02.006 2.04.138 3 .405c2.28-1.552 3.285-1.23 3.285-1.23c.645 1.653.24 2.873.12 3.176c.765.84 1.23 1.91 1.23 3.22c0 4.61-2.805 5.625-5.475 5.92c.42.36.81 1.096.81 2.22c0 1.606-.015 2.896-.015 3.286c0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+      </svg>
+      <span>GitHub 登录</span>
+    </button>
+
+    <p id="site-auth-error" class="hidden mt-3 text-xs text-red-600 dark:text-red-400"></p>
+
+    <details class="mt-4 text-left">
+      <summary class="cursor-pointer text-center text-xs text-[var(--muted)] hover:text-[var(--link)]">
+        Token 登录
+      </summary>
+      <form id="site-auth-pat-form" class="mt-2.5 flex gap-2">
+        <input
+          id="site-auth-pat-input"
+          type="password"
+          placeholder="ghp_..."
+          class="min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-1.5 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"
+        />
+        <button
+          type="submit"
+          class="shrink-0 rounded-lg border border-[var(--line)] bg-[var(--card-bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+        >
+          进入
+        </button>
+      </form>
+    </details>
+  </div>
+
+  <!-- Authenticated View -->
+  <div id="site-auth-authed" class="hidden mt-3">
+    <h2 class="font-serif-title text-lg font-bold text-[var(--heading)]">已认证</h2>
+
+    <div class="mt-5 grid grid-cols-2 gap-2 text-xs">
+      <a
+        href="/write?col=blog"
+        data-astro-prefetch="false"
+        class="rounded-xl border border-[var(--line)] bg-[var(--field-bg)]/50 py-2.5 font-medium text-[var(--heading)] transition hover:border-[var(--link)] hover:text-[var(--link)]"
+      >
+        写文章
+      </a>
+      <a
+        href="/write?col=moments"
+        data-astro-prefetch="false"
+        class="rounded-xl border border-[var(--line)] bg-[var(--field-bg)]/50 py-2.5 font-medium text-[var(--heading)] transition hover:border-[var(--link)] hover:text-[var(--link)]"
+      >
+        写随记
+      </a>
+      <a
+        href="/write?col=digests"
+        data-astro-prefetch="false"
+        class="rounded-xl border border-[var(--line)] bg-[var(--field-bg)]/50 py-2.5 font-medium text-[var(--heading)] transition hover:border-[var(--link)] hover:text-[var(--link)]"
+      >
+        写文摘
+      </a>
+      <a
+        href="/write?media=1"
+        data-astro-prefetch="false"
+        class="rounded-xl border border-[var(--line)] bg-[var(--field-bg)]/50 py-2.5 font-medium text-[var(--heading)] transition hover:border-[var(--link)] hover:text-[var(--link)]"
+      >
+        媒体库
+      </a>
+    </div>
+
+    <button
+      type="button"
+      id="site-auth-logout-btn"
+      class="mt-5 w-full rounded-xl border border-[var(--line)] py-2 text-xs text-[var(--muted)] transition hover:border-red-400/50 hover:text-red-500 cursor-pointer"
+    >
+      退出认证
+    </button>
+  </div>
+</dialog>
+
+<div
+  id="site-admin-toast"
+  class="pointer-events-none fixed bottom-6 left-1/2 z-[110] -translate-x-1/2 translate-y-4 rounded-full border border-[var(--line)] bg-[var(--card-bg)] px-4 py-2 text-xs font-medium text-[var(--heading)] opacity-0 shadow-lg transition-all duration-200"
+></div>
+
+<script>
+  const ADMIN_TOKEN_KEY = 'sb-write-gh-token';
+  const ADMIN_REPO = 'ShiningBlack/blog';
+  const ADMIN_BRANCH = 'main';
+
+  function getAdminToken(): string {
+    try {
+      return localStorage.getItem(ADMIN_TOKEN_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function setAdminToken(token: string) {
+    try {
+      if (token) {
+        localStorage.setItem(ADMIN_TOKEN_KEY, token);
+        document.documentElement.dataset.admin = 'true';
+      } else {
+        localStorage.removeItem(ADMIN_TOKEN_KEY);
+        delete document.documentElement.dataset.admin;
+      }
+    } catch {}
+    syncAuthDialogUI();
+  }
+
+  function showAdminToast(msg: string) {
+    const toast = document.getElementById('site-admin-toast');
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.remove('opacity-0', 'translate-y-4');
+    toast.classList.add('opacity-100', 'translate-y-0');
+    window.setTimeout(() => {
+      toast.classList.add('opacity-0', 'translate-y-4');
+      toast.classList.remove('opacity-100', 'translate-y-0');
+    }, 2400);
+  }
+
+  function syncAuthDialogUI() {
+    const isAuthed = Boolean(getAdminToken());
+    if (isAuthed) document.documentElement.dataset.admin = 'true';
+    else delete document.documentElement.dataset.admin;
+
+    const footerBtn = document.getElementById('footer-auth-btn');
+    if (footerBtn) footerBtn.textContent = isAuthed ? '已认证' : '认证';
+
+    const guestEl = document.getElementById('site-auth-guest');
+    const authedEl = document.getElementById('site-auth-authed');
+    guestEl?.classList.toggle('hidden', isAuthed);
+    authedEl?.classList.toggle('hidden', !isAuthed);
+  }
+
+  function initAdminAuth() {
+    syncAuthDialogUI();
+
+    const dialog = document.getElementById('site-auth-dialog') as HTMLDialogElement | null;
+    const footerBtn = document.getElementById('footer-auth-btn');
+    const closeBtn = document.getElementById('site-auth-close');
+    const oauthBtn = document.getElementById('site-auth-oauth-btn');
+    const errorEl = document.getElementById('site-auth-error');
+    const patForm = document.getElementById('site-auth-pat-form') as HTMLFormElement | null;
+    const patInput = document.getElementById('site-auth-pat-input') as HTMLInputElement | null;
+    const logoutBtn = document.getElementById('site-auth-logout-btn');
+
+    if (footerBtn && !footerBtn.dataset.bound) {
+      footerBtn.dataset.bound = '1';
+      footerBtn.addEventListener('click', () => {
+        syncAuthDialogUI();
+        dialog?.showModal();
+      });
+    }
+
+    if (dialog && !dialog.dataset.bound) {
+      dialog.dataset.bound = '1';
+      closeBtn?.addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.close();
+      });
+
+      oauthBtn?.addEventListener('click', () => {
+        if (errorEl) errorEl.classList.add('hidden');
+        const popup = window.open('/api/auth', 'gh-oauth', 'width=620,height=720');
+        if (!popup) {
+          if (errorEl) {
+            errorEl.textContent = '弹窗被拦截，请允许弹窗或使用 Token 登录';
+            errorEl.classList.remove('hidden');
+          }
+          return;
+        }
+
+        const handleTokenMsg = (raw: unknown) => {
+          if (typeof raw !== 'string') return;
+          if (raw.startsWith('authorization:github:success:')) {
+            try {
+              const payload = JSON.parse(raw.slice('authorization:github:success:'.length)) as {
+                token?: string;
+              };
+              if (payload.token) {
+                setAdminToken(payload.token);
+                dialog.close();
+                showAdminToast('认证成功');
+              }
+            } catch {}
+          } else if (raw.startsWith('authorization:github:error:')) {
+            if (errorEl) {
+              errorEl.textContent = 'GitHub 授权失败，请重试';
+              errorEl.classList.remove('hidden');
+            }
+          }
+        };
+
+        if (typeof BroadcastChannel !== 'undefined') {
+          const ch = new BroadcastChannel('sveltia-oauth-bridge');
+          ch.onmessage = (ev) => {
+            handleTokenMsg(ev.data);
+            ch.close();
+          };
+        }
+
+        const msgListener = (ev: MessageEvent) => {
+          if (ev.origin !== window.location.origin) return;
+          handleTokenMsg(ev.data);
+          window.removeEventListener('message', msgListener);
+        };
+        window.addEventListener('message', msgListener);
+      });
+
+      patForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = (patInput?.value || '').trim();
+        if (!val) return;
+        setAdminToken(val);
+        if (patInput) patInput.value = '';
+        dialog.close();
+        showAdminToast('认证成功');
+      });
+
+      logoutBtn?.addEventListener('click', () => {
+        setAdminToken('');
+        dialog.close();
+        showAdminToast('已退出认证');
+      });
+    }
+
+    const win = window as Window & { __sbAdminDeleteBound?: boolean };
+    if (!win.__sbAdminDeleteBound) {
+      win.__sbAdminDeleteBound = true;
+      document.addEventListener('click', async (e) => {
+        const target = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-admin-delete-path]');
+        if (!target) return;
+
+        const path = target.dataset.adminDeletePath;
+        const title = target.dataset.adminDeleteTitle || path;
+        const redirect = target.dataset.adminDeleteRedirect;
+        const token = getAdminToken();
+        if (!path || !token) return;
+
+        if (!window.confirm(`确定要永久删除「${title}」吗？`)) return;
+
+        try {
+          const getRes = await fetch(
+            `https://api.github.com/repos/${ADMIN_REPO}/contents/${path}?ref=${ADMIN_BRANCH}`,
+            {
+              headers: {
+                Accept: 'application/vnd.github+json',
+                Authorization: `Bearer ${token}`,
+              },
+            },
+          );
+          if (getRes.status === 401) {
+            setAdminToken('');
+            showAdminToast('认证已过期，请重新认证');
+            return;
+          }
+          if (!getRes.ok) throw new Error('读取文件信息失败');
+          const info = (await getRes.json()) as { sha: string };
+
+          const delRes = await fetch(`https://api.github.com/repos/${ADMIN_REPO}/contents/${path}`, {
+            method: 'DELETE',
+            headers: {
+              Accept: 'application/vnd.github+json',
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              message: `chore(admin): delete ${path.split('/').pop()}`,
+              sha: info.sha,
+              branch: ADMIN_BRANCH,
+            }),
+          });
+          if (!delRes.ok) throw new Error('删除失败');
+
+          showAdminToast('已删除，等待构建更新');
+          if (redirect) {
+            window.setTimeout(() => {
+              window.location.href = redirect;
+            }, 600);
+          } else {
+            target.closest('article')?.remove();
+          }
+        } catch (err) {
+          showAdminToast(err instanceof Error ? err.message : '删除失败');
+        }
+      });
+    }
+  }
+
+  document.addEventListener('astro:page-load', initAdminAuth);
+</script>

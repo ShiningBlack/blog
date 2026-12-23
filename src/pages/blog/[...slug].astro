@@ -26,6 +26,7 @@ const stats = getReadingStats(post.body);
 const { title, description, pubDate, updatedDate, category, tags = [], cover, password, passwordHint } = post.data;
 const isLocked = Boolean(password);
 const permalink = new URL(`/blog/${post.id}/`, SITE.url).toString();
+const filePath = (post.filePath || `src/content/blog/${post.id}.md`).replace(/\\/g, '/');
 ---
 
 <BaseLayout title={`${title} | ${SITE.title}`} description={description} image={cover} type="article" layout="reading">
@@ -45,6 +46,25 @@ const permalink = new URL(`/blog/${post.id}/`, SITE.url).toString();
         <span>约 {stats.minutes} 分钟阅读</span>
         <span>·</span>
         <span>{stats.words} 字</span>
+
+        <div class="admin-only ml-auto inline-flex items-center gap-2.5 text-xs">
+          <a
+            href={`/write?edit=${encodeURIComponent(filePath)}&col=blog`}
+            data-astro-prefetch="false"
+            class="hover:text-[var(--link)] transition-colors"
+          >
+            编辑
+          </a>
+          <button
+            type="button"
+            data-admin-delete-path={filePath}
+            data-admin-delete-title={title}
+            data-admin-delete-redirect="/"
+            class="hover:text-red-500 transition-colors cursor-pointer"
+          >
+            删除
+          </button>
+        </div>
       </div>
 
       <!-- Large Serif Title -->

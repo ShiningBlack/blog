@@ -27,7 +27,15 @@ import { SITE } from '../config/site';
       </p>
     </div>
 
-    <div class="flex shrink-0 items-center gap-2">
+    <div class="admin-only flex shrink-0 items-center gap-2">
+      <button
+        type="button"
+        id="gallery-rename-btn"
+        class="hidden items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--content-bg)] px-3 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+      >
+        <span>重命名</span>
+      </button>
+
       <button
         type="button"
         id="gallery-lock-btn"
@@ -799,6 +807,7 @@ import { SITE } from '../config/site';
     const loadMoreWrap = document.getElementById('gallery-load-more-wrap');
     const loadMoreBtn = document.getElementById('gallery-load-more');
     const manageBtn = document.getElementById('gallery-manage-btn');
+    const renameBtn = document.getElementById('gallery-rename-btn');
     const lockBtn = document.getElementById('gallery-lock-btn');
     const selectBtn = document.getElementById('gallery-select-btn');
     const unlockPanel = document.getElementById('gallery-unlock-panel');
@@ -915,6 +924,10 @@ import { SITE } from '../config/site';
       if (lockBtn) {
         lockBtn.classList.toggle('hidden', !showLock);
         lockBtn.classList.toggle('inline-flex', showLock);
+      }
+      if (renameBtn) {
+        renameBtn.classList.toggle('hidden', !showLock);
+        renameBtn.classList.toggle('inline-flex', showLock);
       }
       if (!showSelect && isSelectionMode) {
         exitSelectionMode();
@@ -1576,6 +1589,28 @@ import { SITE } from '../config/site';
       saveAlbumPassword(currentAlbum, pwd);
       await fetchAlbumPage(currentAlbum, 1, true, true);
       if (unlockInput) unlockInput.value = '';
+    });
+
+    renameBtn?.addEventListener('click', async () => {
+      if (!currentAlbum) return;
+      const token = getSavedToken();
+      if (!token) {
+        manageBtn?.click();
+        return;
+      }
+      const nextName = window.prompt('输入新的相册名称：', currentAlbum);
+      if (!nextName || !nextName.trim() || nextName.trim() === currentAlbum) return;
+      try {
+        await callManageApi(token, {
+          action: 'rename-album',
+          oldAlbum: currentAlbum,
+          newAlbum: nextName.trim(),
+        });
+        markGalleryMutated();
+        await fetchAlbumPage(nextName.trim(), 1, true, true);
+      } catch (err) {
+        window.alert(err instanceof Error ? err.message : '重命名相册失败');
+      }
     });
 
     lockBtn?.addEventListener('click', () => {

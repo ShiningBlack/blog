@@ -78,12 +78,38 @@ function formatDateTime(date: Date): string {
       </button>
     </div>
 
-    <a
-      href="/archives"
-      class="text-xs text-[var(--muted)] hover:text-[var(--link)] transition-colors"
-    >
-      全部归档 →
-    </a>
+    <div class="flex items-center gap-3">
+      <div class="admin-only inline-flex items-center gap-2 text-xs">
+        <a
+          href="/write?col=blog"
+          data-astro-prefetch="false"
+          class="rounded-full border border-[var(--line)] bg-[var(--card-bg)] px-3 py-1 text-[var(--heading)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)]"
+        >
+          + 写文章
+        </a>
+        <a
+          href="/write?col=moments"
+          data-astro-prefetch="false"
+          class="rounded-full border border-[var(--line)] bg-[var(--card-bg)] px-3 py-1 text-[var(--heading)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)]"
+        >
+          + 写随记
+        </a>
+        <a
+          href="/write?media=1"
+          data-astro-prefetch="false"
+          class="rounded-full border border-[var(--line)] bg-[var(--card-bg)] px-3 py-1 text-[var(--muted)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)]"
+        >
+          媒体库
+        </a>
+      </div>
+
+      <a
+        href="/archives"
+        class="text-xs text-[var(--muted)] hover:text-[var(--link)] transition-colors"
+      >
+        全部归档 →
+      </a>
+    </div>
   </div>
 
   <!-- Unified Card Stream -->
@@ -96,6 +122,7 @@ function formatDateTime(date: Date): string {
             const { title, description, pubDate, category, cover, pinned, draft, password } =
               post.data;
             const stats = getReadingStats(post.body);
+            const filePath = (post.filePath || `src/content/blog/${post.id}.md`).replace(/\\/g, '/');
 
             return (
               <article
@@ -161,7 +188,7 @@ function formatDateTime(date: Date): string {
                       </p>
                     )}
 
-                    <div class="mt-3">
+                    <div class="mt-3 flex items-center justify-between gap-2">
                       <a
                         href={`/blog/${post.id}/`}
                         class="inline-flex items-center gap-1 text-xs font-medium text-[var(--link)] hover:text-[var(--focus)] transition-colors"
@@ -169,6 +196,24 @@ function formatDateTime(date: Date): string {
                         <span>阅读全文</span>
                         <ArrowRight class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                       </a>
+
+                      <div class="admin-only inline-flex items-center gap-2.5 text-xs text-[var(--muted)]">
+                        <a
+                          href={`/write?edit=${encodeURIComponent(filePath)}&col=blog`}
+                          data-astro-prefetch="false"
+                          class="hover:text-[var(--link)] transition-colors"
+                        >
+                          编辑
+                        </a>
+                        <button
+                          type="button"
+                          data-admin-delete-path={filePath}
+                          data-admin-delete-title={title}
+                          class="hover:text-red-500 transition-colors cursor-pointer"
+                        >
+                          删除
+                        </button>
+                      </div>
                     </div>
                   </div>
 
@@ -193,6 +238,7 @@ function formatDateTime(date: Date): string {
 
           const { entry, Content } = item;
           const { pubDate, tags = [], image, pinned, draft } = entry.data;
+          const momentFilePath = (entry.filePath || `src/content/moments/${entry.id}.md`).replace(/\\/g, '/');
           return (
             <article
               data-feed-type="moment"
@@ -237,9 +283,29 @@ function formatDateTime(date: Date): string {
                   ))}
                 </div>
 
-                <time datetime={pubDate.toISOString()} class="font-mono tabular-nums">
-                  {formatDateTime(pubDate)}
-                </time>
+                <div class="flex items-center gap-3">
+                  <div class="admin-only inline-flex items-center gap-2">
+                    <a
+                      href={`/write?edit=${encodeURIComponent(momentFilePath)}&col=moments`}
+                      data-astro-prefetch="false"
+                      class="hover:text-[var(--link)] transition-colors"
+                    >
+                      编辑
+                    </a>
+                    <button
+                      type="button"
+                      data-admin-delete-path={momentFilePath}
+                      data-admin-delete-title="这条随记"
+                      class="hover:text-red-500 transition-colors cursor-pointer"
+                    >
+                      删除
+                    </button>
+                  </div>
+
+                  <time datetime={pubDate.toISOString()} class="font-mono tabular-nums">
+                    {formatDateTime(pubDate)}
+                  </time>
+                </div>
               </div>
             </article>
           );

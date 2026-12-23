@@ -34,6 +34,7 @@ const stats = getReadingStats(item.body);
 const { title, author, source, category, description, pubDate, cover, password, passwordHint } = item.data;
 const isLocked = Boolean(password);
 const permalink = new URL(`/digests/${item.id}/`, SITE.url).toString();
+const filePath = (item.filePath || `src/content/digests/${item.id}.md`).replace(/\\/g, '/');
 ---
 
 <BaseLayout
@@ -45,9 +46,30 @@ const permalink = new URL(`/digests/${item.id}/`, SITE.url).toString();
 >
   <article data-pagefind-body={isLocked ? undefined : true}>
     <header class="pb-8 border-b border-[var(--line)]">
-      <a href="/digests" class="text-xs text-[var(--muted)] hover:text-[var(--link)] transition-colors">
-        ← 全部文摘
-      </a>
+      <div class="flex items-center justify-between gap-4">
+        <a href="/digests" class="text-xs text-[var(--muted)] hover:text-[var(--link)] transition-colors">
+          ← 全部文摘
+        </a>
+
+        <div class="admin-only inline-flex items-center gap-2.5 text-xs text-[var(--muted)]">
+          <a
+            href={`/write?edit=${encodeURIComponent(filePath)}&col=digests`}
+            data-astro-prefetch="false"
+            class="hover:text-[var(--link)] transition-colors"
+          >
+            编辑
+          </a>
+          <button
+            type="button"
+            data-admin-delete-path={filePath}
+            data-admin-delete-title={title}
+            data-admin-delete-redirect="/digests"
+            class="hover:text-red-500 transition-colors cursor-pointer"
+          >
+            删除
+          </button>
+        </div>
+      </div>
 
       <div class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)]">
         <span class="facet-marker facet-2" aria-hidden="true" />
