@@ -10,18 +10,22 @@ import {
   Heading2,
   Heading3,
   ImagePlus,
+  Images,
   Italic,
   Link2,
   List,
+  Lock,
   LogOut,
   Moon,
   PenLine,
   Plus,
   Quote,
+  RefreshCw,
   Save,
   SlidersHorizontal,
   Sun,
   Trash2,
+  Upload,
   X,
 } from 'lucide-astro';
 import { SITE } from '../config/site';
@@ -156,6 +160,7 @@ import { SITE } from '../config/site';
 
           <!-- Center Mode Switch: Edit / Preview (Single Pane) -->
           <div
+            id="write-mode-switch"
             class="inline-flex rounded-full border border-[var(--line)] bg-[var(--field-bg)] p-0.5"
             role="tablist"
             aria-label="编辑与预览切换"
@@ -183,6 +188,16 @@ import { SITE } from '../config/site';
             <span id="write-status-text" class="hidden md:inline text-[11px] text-[var(--muted)] mr-1">
               未保存新草稿
             </span>
+
+            <button
+              type="button"
+              id="write-media-btn"
+              title="媒体库管理"
+              class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--card-bg)] px-2.5 text-xs font-medium text-[var(--text)] transition hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+            >
+              <Images class="h-3.5 w-3.5" />
+              <span class="hidden sm:inline">媒体库</span>
+            </button>
 
             <button
               type="button"
@@ -227,8 +242,8 @@ import { SITE } from '../config/site';
       </header>
 
       <!-- Main Single-Column Writing Canvas -->
-      <main class="mx-auto w-full max-w-[840px] flex-1 px-4 sm:px-6 py-6 sm:py-8">
-        <div class="surface-card min-h-[calc(100vh-8.5rem)] flex flex-col overflow-hidden">
+      <main id="write-main-canvas" class="mx-auto w-full max-w-[840px] flex-1 px-4 sm:px-6 py-6 sm:py-8">
+        <div id="write-editor-card" class="surface-card min-h-[calc(100vh-8.5rem)] flex flex-col overflow-hidden">
           <!-- Edit View -->
           <div id="write-edit-pane" class="flex flex-1 flex-col">
             <!-- Compact Single-Row Markdown Toolbar -->
@@ -245,11 +260,10 @@ import { SITE } from '../config/site';
                 <button type="button" data-md="code" title="行内代码" class="md-tb-btn inline-flex h-7 w-7 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer"><Code class="h-3.5 w-3.5" /></button>
                 <button type="button" data-md="codeblock" title="代码块" class="md-tb-btn inline-flex h-7 w-7 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer"><FileCode2 class="h-3.5 w-3.5" /></button>
                 <button type="button" data-md="link" title="链接" class="md-tb-btn inline-flex h-7 w-7 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer"><Link2 class="h-3.5 w-3.5" /></button>
-                <button type="button" id="write-insert-image-btn" title="插入图片 (自动转 WebP，也支持直接粘贴或拖拽)" class="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer">
+                <button type="button" id="write-insert-image-btn" title="插入图片或从相册/媒体库选择" class="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer">
                   <ImagePlus class="h-3.5 w-3.5" />
                   <span class="hidden sm:inline">插图</span>
                 </button>
-                <input id="write-body-image-input" type="file" accept="image/*" class="hidden" />
               </div>
 
               <span id="write-word-count" class="font-mono text-[11px] text-[var(--muted)] tabular-nums">
@@ -282,6 +296,101 @@ import { SITE } from '../config/site';
             <div id="preview-body" class="prose mt-7"></div>
           </div>
         </div>
+
+        <!-- Album Manager Workspace (Shown when 相册 tab is active) -->
+        <section id="write-gallery-pane" class="hidden surface-card p-5 sm:p-7 space-y-5">
+          <!-- Gallery Token Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
+            <div class="flex items-center gap-2.5">
+              <button
+                type="button"
+                id="wg-back-btn"
+                class="hidden inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--line)] px-2.5 text-xs text-[var(--muted)] hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+              >
+                <ArrowLeft class="h-3.5 w-3.5" />
+                <span>全部相册</span>
+              </button>
+              <h2 id="wg-title" class="font-serif-title text-lg font-bold text-[var(--heading)]">相册管理</h2>
+              <span id="wg-stats" class="text-xs text-[var(--muted)]"></span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <form id="wg-token-form" class="flex items-center gap-1.5">
+                <input
+                  id="wg-token-input"
+                  type="password"
+                  placeholder="输入图库管理口令"
+                  class="w-36 rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-2.5 py-1.5 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  class="rounded-lg border border-[var(--line)] bg-[var(--card-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+                >
+                  验证
+                </button>
+              </form>
+
+              <span id="wg-token-badge" class="hidden items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--link)]">
+                <span>已验证</span>
+                <button type="button" id="wg-token-clear" class="text-[var(--muted)] hover:text-red-500 cursor-pointer" title="清除口令">×</button>
+              </span>
+
+              <button
+                type="button"
+                id="wg-upload-btn"
+                class="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--link)] px-3 text-xs font-medium text-white hover:bg-[var(--focus)] cursor-pointer"
+              >
+                <Upload class="h-3.5 w-3.5" />
+                <span>上传照片</span>
+              </button>
+
+              <button
+                type="button"
+                id="wg-refresh-btn"
+                title="刷新"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] text-[var(--muted)] hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+              >
+                <RefreshCw class="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <!-- Single Album Toolbar -->
+          <div id="wg-album-actions" class="hidden flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--field-bg)]/60 px-3.5 py-2.5 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="wg-rename-album-btn" class="rounded border border-[var(--line)] bg-[var(--card-bg)] px-2.5 py-1 text-[var(--text)] hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer">
+                重命名相册
+              </button>
+              <button type="button" id="wg-lock-album-btn" class="inline-flex items-center gap-1 rounded border border-[var(--line)] bg-[var(--card-bg)] px-2.5 py-1 text-[var(--text)] hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer">
+                <Lock class="h-3 w-3" />
+                <span>相册密码</span>
+              </button>
+              <button type="button" id="wg-select-toggle-btn" class="rounded border border-[var(--line)] bg-[var(--card-bg)] px-2.5 py-1 text-[var(--text)] hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer">
+                批量管理
+              </button>
+            </div>
+
+            <div id="wg-batch-bar" class="hidden flex-wrap items-center gap-2">
+              <span id="wg-batch-count" class="font-medium text-[var(--heading)]">已选 0 张</span>
+              <button type="button" id="wg-batch-all" class="rounded border border-[var(--line)] bg-[var(--card-bg)] px-2 py-1 hover:border-[var(--link)] cursor-pointer">全选</button>
+              <button type="button" id="wg-batch-move" class="rounded bg-[var(--link)] px-2.5 py-1 text-white hover:bg-[var(--focus)] cursor-pointer">转移到...</button>
+              <button type="button" id="wg-batch-delete" class="rounded border border-red-400/50 px-2.5 py-1 text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer">批量删除</button>
+            </div>
+          </div>
+
+          <!-- Albums Grid -->
+          <div id="wg-albums-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+          <!-- Photos Grid -->
+          <div id="wg-photos-grid" class="hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5"></div>
+
+          <!-- Load More -->
+          <div id="wg-load-more-wrap" class="hidden pt-2 text-center">
+            <button type="button" id="wg-load-more-btn" class="rounded-lg border border-[var(--line)] px-4 py-1.5 text-xs text-[var(--text)] hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer">
+              加载更多
+            </button>
+          </div>
+        </section>
       </main>
     </div>
 
@@ -302,10 +411,11 @@ import { SITE } from '../config/site';
       </div>
 
       <!-- Collection Tabs -->
-      <div class="grid grid-cols-3 gap-1 border-b border-[var(--line)] p-2">
+      <div class="grid grid-cols-4 gap-1 border-b border-[var(--line)] p-2">
         <button type="button" data-col="blog" class="col-tab-btn rounded-lg py-1.5 text-xs font-semibold bg-[var(--accent-soft)] text-[var(--link)] cursor-pointer">文章</button>
         <button type="button" data-col="moments" class="col-tab-btn rounded-lg py-1.5 text-xs text-[var(--muted)] hover:bg-[var(--field-bg)] cursor-pointer">随记</button>
         <button type="button" data-col="digests" class="col-tab-btn rounded-lg py-1.5 text-xs text-[var(--muted)] hover:bg-[var(--field-bg)] cursor-pointer">文摘</button>
+        <button type="button" data-col="gallery" class="col-tab-btn rounded-lg py-1.5 text-xs text-[var(--muted)] hover:bg-[var(--field-bg)] cursor-pointer">相册</button>
       </div>
 
       <div id="write-file-list" class="flex-1 overflow-y-auto divide-y divide-[var(--line)] px-3 py-2 text-xs">
@@ -368,9 +478,19 @@ import { SITE } from '../config/site';
           <div class="flex gap-2">
             <input id="prop-cover" type="text" placeholder="/images/uploads/..." class="min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 font-mono text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
             <button type="button" id="prop-cover-upload-btn" class="shrink-0 rounded-lg border border-[var(--line)] px-2.5 py-2 text-xs text-[var(--text)] hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer">
-              上传
+              选择
             </button>
-            <input id="prop-cover-file-input" type="file" accept="image/*" class="hidden" />
+          </div>
+          <div id="prop-cover-preview-wrap" class="hidden mt-2 relative overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--field-bg)]">
+            <img id="prop-cover-preview" src="" alt="封面预览" class="h-28 w-full object-cover" />
+            <button
+              type="button"
+              id="prop-cover-clear-btn"
+              title="移除封面"
+              class="absolute top-1.5 right-1.5 rounded bg-black/60 px-2 py-0.5 text-[11px] text-white hover:bg-black/80 cursor-pointer"
+            >
+              清除
+            </button>
           </div>
         </div>
 
@@ -402,6 +522,187 @@ import { SITE } from '../config/site';
         </div>
       </div>
     </aside>
+
+    <!-- Custom Media Picker & Manager Dialog -->
+    <dialog
+      id="write-media-dialog"
+      aria-label="媒体库与图片选择"
+      class="m-auto w-[min(94vw,52rem)] max-h-[86vh] flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--card-bg)] p-0 text-[var(--text)] shadow-2xl backdrop:bg-black/50 open:flex"
+    >
+      <div class="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
+        <h2 id="media-dialog-title" class="font-serif-title text-base font-bold text-[var(--heading)]">媒体库</h2>
+        <button
+          type="button"
+          id="media-dialog-close"
+          aria-label="关闭"
+          class="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--field-bg)] hover:text-[var(--link)] cursor-pointer"
+        >
+          <X class="h-4 w-4" />
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex items-center gap-1 border-b border-[var(--line)] bg-[var(--field-bg)]/45 px-5 py-2 text-xs">
+        <button type="button" data-media-tab="uploaded" class="media-tab-btn rounded-lg px-3 py-1.5 font-semibold bg-[var(--card-bg)] text-[var(--link)] shadow-xs cursor-pointer">
+          已上传图片
+        </button>
+        <button type="button" data-media-tab="albums" class="media-tab-btn rounded-lg px-3 py-1.5 text-[var(--muted)] hover:text-[var(--heading)] cursor-pointer">
+          相册图库
+        </button>
+        <button type="button" data-media-tab="upload" class="media-tab-btn rounded-lg px-3 py-1.5 text-[var(--muted)] hover:text-[var(--heading)] cursor-pointer">
+          上传新图
+        </button>
+      </div>
+
+      <!-- Tab 1: Uploaded Repo Media -->
+      <div id="media-pane-uploaded" class="flex min-h-0 flex-1 flex-col p-5 space-y-3.5">
+        <div class="flex items-center gap-2">
+          <input
+            id="media-uploaded-search"
+            type="text"
+            placeholder="搜索文件名..."
+            class="min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-1.5 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"
+          />
+          <button
+            type="button"
+            id="media-uploaded-refresh"
+            class="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-xs text-[var(--text)] hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+          >
+            <RefreshCw class="h-3.5 w-3.5" />
+            <span>刷新</span>
+          </button>
+        </div>
+
+        <div id="media-uploaded-grid" class="grid min-h-[220px] flex-1 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- Tab 2: R2 Album Photos -->
+      <div id="media-pane-albums" class="hidden min-h-0 flex-1 flex-col p-5 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="media-album-pills" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+          <button
+            type="button"
+            id="media-albums-refresh"
+            class="inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--line)] px-2.5 text-xs text-[var(--text)] hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+          >
+            <RefreshCw class="h-3 w-3" />
+            <span>刷新</span>
+          </button>
+        </div>
+
+        <div id="media-album-lock-bar" class="hidden flex items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs">
+          <Lock class="h-3.5 w-3.5 text-[var(--muted)] shrink-0" />
+          <input
+            id="media-album-token-input"
+            type="password"
+            placeholder="该相册已加密，输入图库管理口令解锁"
+            class="min-w-0 flex-1 bg-transparent text-[var(--heading)] focus:outline-none"
+          />
+          <button type="button" id="media-album-token-btn" class="rounded bg-[var(--link)] px-2.5 py-1 text-white hover:bg-[var(--focus)] cursor-pointer">
+            解锁
+          </button>
+        </div>
+
+        <div id="media-album-photos-grid" class="grid min-h-[220px] flex-1 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto pr-1"></div>
+
+        <div id="media-album-more-wrap" class="hidden text-center">
+          <button type="button" id="media-album-more-btn" class="rounded-lg border border-[var(--line)] px-4 py-1.5 text-xs hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer">
+            加载更多
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Upload New Image -->
+      <div id="media-pane-upload" class="hidden min-h-0 flex-1 flex-col p-5 space-y-4 overflow-y-auto">
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <span class="font-medium text-[var(--heading)]">上传位置：</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="media-upload-dest" value="repo" checked class="accent-[var(--link)]" />
+            <span>站点媒体库 (/images/uploads)</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="media-upload-dest" value="r2" class="accent-[var(--link)]" />
+            <span>相册图库 (R2)</span>
+          </label>
+        </div>
+
+        <div id="media-upload-r2-opts" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div>
+            <label for="media-upload-album" class="block font-medium text-[var(--heading)] mb-1">目标相册</label>
+            <input
+              id="media-upload-album"
+              type="text"
+              list="media-album-datalist"
+              placeholder="输入或选择相册，默认 日常"
+              class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"
+            />
+            <datalist id="media-album-datalist"></datalist>
+          </div>
+          <div>
+            <label for="media-upload-r2-token" class="block font-medium text-[var(--heading)] mb-1">图库管理口令</label>
+            <input
+              id="media-upload-r2-token"
+              type="password"
+              placeholder="已保存则无需重填"
+              class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div
+          id="media-upload-dropzone"
+          tabindex="0"
+          class="flex min-h-[200px] flex-1 flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-[var(--line)] bg-[var(--field-bg)]/45 p-6 text-center transition hover:border-[var(--link)] cursor-pointer"
+        >
+          <Upload class="h-8 w-8 text-[var(--muted)]" />
+          <p class="text-sm font-medium text-[var(--heading)]">点击选择图片、拖拽至此或直接 Ctrl+V 粘贴</p>
+          <p class="text-xs text-[var(--muted)]">自动转换为 WebP 格式</p>
+          <input id="media-upload-file-input" type="file" accept="image/*" multiple class="hidden" />
+        </div>
+
+        <p id="media-upload-status" class="hidden text-center text-xs text-[var(--link)]"></p>
+      </div>
+    </dialog>
+
+    <!-- Album Upload Dialog (Used in 相册管理 workspace) -->
+    <dialog
+      id="write-album-upload-dialog"
+      aria-label="上传照片到相册"
+      class="m-auto w-[min(94vw,30rem)] flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--card-bg)] p-0 text-[var(--text)] shadow-2xl backdrop:bg-black/50 open:flex"
+    >
+      <div class="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
+        <h2 class="font-serif-title text-base font-bold text-[var(--heading)]">上传照片到相册</h2>
+        <button
+          type="button"
+          id="wg-upload-close"
+          aria-label="关闭"
+          class="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--field-bg)] hover:text-[var(--link)] cursor-pointer"
+        >
+          <X class="h-4 w-4" />
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div>
+          <label for="wg-upload-album-input" class="block font-medium text-[var(--heading)] mb-1">相册名称（可输入新相册名）</label>
+          <input
+            id="wg-upload-album-input"
+            type="text"
+            list="media-album-datalist"
+            placeholder="默认：日常"
+            class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"
+          />
+        </div>
+        <div
+          id="wg-upload-dropzone"
+          class="flex min-h-[150px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[var(--line)] bg-[var(--field-bg)]/45 p-5 text-center transition hover:border-[var(--link)] cursor-pointer"
+        >
+          <Upload class="h-6 w-6 text-[var(--muted)]" />
+          <span class="font-medium text-[var(--heading)]">点击选择多张图片或拖拽至此</span>
+          <input id="wg-upload-file-input" type="file" accept="image/*" multiple class="hidden" />
+        </div>
+        <p id="wg-upload-status" class="hidden text-center text-xs text-[var(--link)]"></p>
+      </div>
+    </dialog>
 
     <!-- Toast -->
     <div
@@ -440,6 +741,7 @@ import { SITE } from '../config/site';
 
       // State
       let activeCol: CollectionName = 'blog';
+      let isGalleryMode = false;
       let currentPath: string | null = null;
       let currentSha: string | null = null;
       let isSaving = false;
@@ -455,14 +757,18 @@ import { SITE } from '../config/site';
       const listToggle = document.getElementById('write-list-toggle');
       const activeColLabel = document.getElementById('write-active-col-label');
       const newBtn = document.getElementById('write-new-btn');
+      const modeSwitch = document.getElementById('write-mode-switch');
       const modeEditBtn = document.getElementById('mode-edit-btn');
       const modePreviewBtn = document.getElementById('mode-preview-btn');
       const statusText = document.getElementById('write-status-text');
+      const mediaBtn = document.getElementById('write-media-btn');
       const propsToggle = document.getElementById('write-props-toggle');
       const publishBtn = document.getElementById('write-publish-btn') as HTMLButtonElement | null;
       const themeBtn = document.getElementById('write-theme-btn');
       const logoutBtn = document.getElementById('write-logout-btn');
 
+      const editorCard = document.getElementById('write-editor-card');
+      const galleryPane = document.getElementById('write-gallery-pane');
       const editPane = document.getElementById('write-edit-pane');
       const previewPane = document.getElementById('write-preview-pane');
       const previewTitle = document.getElementById('preview-title');
@@ -473,7 +779,6 @@ import { SITE } from '../config/site';
       const bodyTextarea = document.getElementById('write-body-textarea') as HTMLTextAreaElement | null;
       const wordCountEl = document.getElementById('write-word-count');
       const insertImgBtn = document.getElementById('write-insert-image-btn');
-      const bodyImgInput = document.getElementById('write-body-image-input') as HTMLInputElement | null;
 
       const drawerBackdrop = document.getElementById('write-drawer-backdrop');
       const listDrawer = document.getElementById('write-list-drawer');
@@ -494,7 +799,9 @@ import { SITE } from '../config/site';
       const propDescription = document.getElementById('prop-description') as HTMLTextAreaElement | null;
       const propCover = document.getElementById('prop-cover') as HTMLInputElement | null;
       const propCoverUploadBtn = document.getElementById('prop-cover-upload-btn');
-      const propCoverFileInput = document.getElementById('prop-cover-file-input') as HTMLInputElement | null;
+      const propCoverPreviewWrap = document.getElementById('prop-cover-preview-wrap');
+      const propCoverPreview = document.getElementById('prop-cover-preview') as HTMLImageElement | null;
+      const propCoverClearBtn = document.getElementById('prop-cover-clear-btn');
       const propPasswordWrap = document.getElementById('prop-password-wrap');
       const propPassword = document.getElementById('prop-password') as HTMLInputElement | null;
       const propPasswordHint = document.getElementById('prop-password-hint') as HTMLInputElement | null;
@@ -777,7 +1084,20 @@ import { SITE } from '../config/site';
         if (propFilename) propFilename.value = '';
 
         if (statusText) statusText.textContent = `新建${COLLECTIONS[col].label}`;
+        syncCoverPreview();
         updateWordCount();
+      }
+
+      function syncCoverPreview() {
+        const url = propCover?.value.trim() || '';
+        if (!propCoverPreviewWrap || !propCoverPreview) return;
+        if (!url) {
+          propCoverPreviewWrap.classList.add('hidden');
+          propCoverPreview.src = '';
+          return;
+        }
+        propCoverPreview.src = url;
+        propCoverPreviewWrap.classList.remove('hidden');
       }
 
       function updateWordCount() {
@@ -1006,6 +1326,7 @@ import { SITE } from '../config/site';
           if (propFilename) propFilename.value = res.name;
 
           if (statusText) statusText.textContent = `正在编辑 · ${res.name}`;
+          syncCoverPreview();
           updateWordCount();
           setMode('edit');
           openDrawer(null);
@@ -1014,13 +1335,16 @@ import { SITE } from '../config/site';
         }
       }
 
-      async function compressToWebP(file: File): Promise<{ bytes: Uint8Array; ext: string }> {
+      async function compressToWebP(
+        file: File,
+        maxEdge = 1600,
+        quality = 0.82,
+      ): Promise<{ bytes: Uint8Array; ext: string; mime: string }> {
         if (file.type === 'image/gif') {
-          return { bytes: new Uint8Array(await file.arrayBuffer()), ext: 'gif' };
+          return { bytes: new Uint8Array(await file.arrayBuffer()), ext: 'gif', mime: 'image/gif' };
         }
         const bitmap = await createImageBitmap(file);
         try {
-          const maxEdge = 1600;
           const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
           const w = Math.max(1, Math.round(bitmap.width * scale));
           const h = Math.max(1, Math.round(bitmap.height * scale));
@@ -1031,10 +1355,10 @@ import { SITE } from '../config/site';
           if (!ctx) throw new Error('Canvas unavailable');
           ctx.drawImage(bitmap, 0, 0, w, h);
           const blob = await new Promise<Blob | null>((resolve) =>
-            canvas.toBlob((b) => resolve(b), 'image/webp', 0.82),
+            canvas.toBlob((b) => resolve(b), 'image/webp', quality),
           );
           if (!blob) throw new Error('WebP conversion failed');
-          return { bytes: new Uint8Array(await blob.arrayBuffer()), ext: 'webp' };
+          return { bytes: new Uint8Array(await blob.arrayBuffer()), ext: 'webp', mime: 'image/webp' };
         } finally {
           bitmap.close();
         }
@@ -1042,7 +1366,7 @@ import { SITE } from '../config/site';
 
       async function uploadImageToRepo(file: File): Promise<string> {
         showToast('正在压缩并上传图片...');
-        const { bytes, ext } = await compressToWebP(file);
+        const { bytes, ext } = await compressToWebP(file, 1600, 0.82);
         const safeStem = file.name
           .replace(/\.[^.]+$/, '')
           .replace(/[^\u4e00-\u9fa5a-zA-Z0-9_-]+/g, '-')
@@ -1198,10 +1522,46 @@ import { SITE } from '../config/site';
       propsClose?.addEventListener('click', () => openDrawer(null));
       drawerBackdrop?.addEventListener('click', () => openDrawer(null));
 
+      function setGalleryWorkspace(enabled: boolean) {
+        isGalleryMode = enabled;
+        editorCard?.classList.toggle('hidden', enabled);
+        galleryPane?.classList.toggle('hidden', !enabled);
+        modeSwitch?.classList.toggle('hidden', enabled);
+        newBtn?.classList.toggle('hidden', enabled);
+        propsToggle?.classList.toggle('hidden', enabled);
+        publishBtn?.classList.toggle('hidden', enabled);
+        statusText?.classList.toggle('hidden', enabled);
+
+        if (activeColLabel) {
+          activeColLabel.textContent = enabled ? '相册' : COLLECTIONS[activeCol].label;
+        }
+        document.querySelectorAll<HTMLButtonElement>('.col-tab-btn').forEach((btn) => {
+          const isMatch = enabled ? btn.dataset.col === 'gallery' : btn.dataset.col === activeCol;
+          btn.classList.toggle('bg-[var(--accent-soft)]', isMatch);
+          btn.classList.toggle('text-[var(--link)]', isMatch);
+          btn.classList.toggle('font-semibold', isMatch);
+          btn.classList.toggle('text-[var(--muted)]', !isMatch);
+        });
+        if (enabled) {
+          syncGalleryTokenUI();
+          loadWriteGalleryAlbums();
+        }
+      }
+
       document.querySelectorAll<HTMLButtonElement>('.col-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const col = (btn.dataset.col || 'blog') as CollectionName;
-          resetEditor(col);
+          const rawCol = btn.dataset.col || 'blog';
+          if (rawCol === 'gallery') {
+            setGalleryWorkspace(true);
+            openDrawer(null);
+            return;
+          }
+          const col = rawCol as CollectionName;
+          const wasGallery = isGalleryMode;
+          setGalleryWorkspace(false);
+          if (!wasGallery || activeCol !== col) {
+            resetEditor(col);
+          }
           loadFileList();
         });
       });
@@ -1243,32 +1603,995 @@ import { SITE } from '../config/site';
         });
       });
 
-      insertImgBtn?.addEventListener('click', () => bodyImgInput?.click());
-      bodyImgInput?.addEventListener('change', async () => {
-        const file = bodyImgInput.files?.[0];
-        if (!file) return;
+      // ============================================================
+      // Shared R2 Gallery API Helpers + Custom Media Picker Dialog
+      // ============================================================
+      const GALLERY_TOKEN_KEY = 'sb-gallery-token';
+      const GALLERY_DIRTY_KEY = 'sb-gallery-dirty-ts';
+      const IMAGE_FILE_RE = /\.(webp|jpe?g|png|gif|avif)$/i;
+
+      interface RepoMediaItem {
+        name: string;
+        path: string;
+        sha: string;
+        download_url?: string;
+      }
+
+      interface R2AlbumInfo {
+        name: string;
+        count: number;
+        cover: string;
+        locked?: boolean;
+        hint?: string;
+      }
+
+      interface R2PhotoInfo {
+        key: string;
+        thumbKey: string | null;
+        album: string;
+        name: string;
+        url: string;
+        thumbUrl: string;
+      }
+
+      function getGalleryToken(): string {
         try {
-          const url = await uploadImageToRepo(file);
-          insertAtCursor(`![图片](${url})`, '');
+          return localStorage.getItem(GALLERY_TOKEN_KEY) || '';
+        } catch {
+          return '';
+        }
+      }
+
+      function setGalleryToken(token: string) {
+        try {
+          if (token) localStorage.setItem(GALLERY_TOKEN_KEY, token);
+          else localStorage.removeItem(GALLERY_TOKEN_KEY);
+        } catch {}
+      }
+
+      function markR2Dirty() {
+        try {
+          sessionStorage.setItem(GALLERY_DIRTY_KEY, String(Date.now()));
+        } catch {}
+      }
+
+      async function callGalleryManage(payload: Record<string, unknown>) {
+        const token = getGalleryToken();
+        if (!token) throw new Error('请先输入图库管理口令');
+        const res = await fetch('/api/gallery-manage', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+        if (!res.ok) {
+          throw new Error(typeof data.error === 'string' ? data.error : `操作失败 (${res.status})`);
+        }
+        return data;
+      }
+
+      async function uploadImageToR2(file: File, album: string): Promise<{ url: string; thumbUrl: string }> {
+        const [fullWebp, thumbWebp] = await Promise.all([
+          compressToWebP(file, 1600, 0.82),
+          compressToWebP(file, 480, 0.78),
+        ]);
+        const presign = (await callGalleryManage({
+          action: 'presign',
+          album: album.trim() || '日常',
+          filename: file.name || 'photo.webp',
+          contentType: fullWebp.mime,
+        })) as {
+          fullPutUrl: string;
+          thumbPutUrl: string;
+          url: string;
+          thumbUrl: string;
+        };
+
+        const putFile = async (putUrl: string, bytes: Uint8Array, mime: string) => {
+          const r = await fetch(putUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': mime },
+            body: new Blob([new Uint8Array(bytes)], { type: mime }),
+          });
+          if (!r.ok) throw new Error(`上传 R2 失败 (${r.status})`);
+        };
+
+        await Promise.all([
+          putFile(presign.fullPutUrl, fullWebp.bytes, fullWebp.mime),
+          putFile(presign.thumbPutUrl, thumbWebp.bytes, thumbWebp.mime),
+        ]);
+        markR2Dirty();
+        return { url: presign.url, thumbUrl: presign.thumbUrl };
+      }
+
+      // Media Picker Dialog
+      type MediaDialogMode = 'insert' | 'cover' | 'manage';
+      let mediaMode: MediaDialogMode = 'insert';
+      let mediaActiveTab: 'uploaded' | 'albums' | 'upload' = 'uploaded';
+      let repoMediaCache: RepoMediaItem[] = [];
+      let r2AlbumsCache: R2AlbumInfo[] = [];
+      let mediaSelectedAlbum = '';
+      let mediaAlbumPage = 1;
+      let mediaAlbumHasMore = false;
+      let mediaAlbumPhotosCache: R2PhotoInfo[] = [];
+
+      const mediaDialog = document.getElementById('write-media-dialog') as HTMLDialogElement | null;
+      const mediaDialogTitle = document.getElementById('media-dialog-title');
+      const mediaDialogClose = document.getElementById('media-dialog-close');
+      const mediaPaneUploaded = document.getElementById('media-pane-uploaded');
+      const mediaPaneAlbums = document.getElementById('media-pane-albums');
+      const mediaPaneUpload = document.getElementById('media-pane-upload');
+      const mediaUploadedSearch = document.getElementById('media-uploaded-search') as HTMLInputElement | null;
+      const mediaUploadedRefresh = document.getElementById('media-uploaded-refresh');
+      const mediaUploadedGrid = document.getElementById('media-uploaded-grid');
+      const mediaAlbumPills = document.getElementById('media-album-pills');
+      const mediaAlbumsRefresh = document.getElementById('media-albums-refresh');
+      const mediaAlbumLockBar = document.getElementById('media-album-lock-bar');
+      const mediaAlbumTokenInput = document.getElementById('media-album-token-input') as HTMLInputElement | null;
+      const mediaAlbumTokenBtn = document.getElementById('media-album-token-btn');
+      const mediaAlbumPhotosGrid = document.getElementById('media-album-photos-grid');
+      const mediaAlbumMoreWrap = document.getElementById('media-album-more-wrap');
+      const mediaAlbumMoreBtn = document.getElementById('media-album-more-btn');
+      const mediaUploadR2Opts = document.getElementById('media-upload-r2-opts');
+      const mediaUploadAlbum = document.getElementById('media-upload-album') as HTMLInputElement | null;
+      const mediaUploadR2Token = document.getElementById('media-upload-r2-token') as HTMLInputElement | null;
+      const mediaUploadDropzone = document.getElementById('media-upload-dropzone');
+      const mediaUploadFileInput = document.getElementById('media-upload-file-input') as HTMLInputElement | null;
+      const mediaUploadStatus = document.getElementById('media-upload-status');
+      const mediaAlbumDatalist = document.getElementById('media-album-datalist');
+
+      function applySelectedMedia(url: string, alt = '图片') {
+        if (mediaMode === 'cover') {
+          if (propCover) propCover.value = url;
+          syncCoverPreview();
+          mediaDialog?.close();
+          showToast('已设为封面图');
+        } else if (mediaMode === 'insert') {
+          insertAtCursor(`![${alt}](${url})\n`, '');
+          mediaDialog?.close();
+          showToast('已插入正文');
+        } else {
+          navigator.clipboard?.writeText(url).then(
+            () => showToast('已复制图片链接'),
+            () => showToast(url),
+          );
+        }
+      }
+
+      function switchMediaTab(tab: 'uploaded' | 'albums' | 'upload') {
+        mediaActiveTab = tab;
+        mediaPaneUploaded?.classList.toggle('hidden', tab !== 'uploaded');
+        mediaPaneUploaded?.classList.toggle('flex', tab === 'uploaded');
+        mediaPaneAlbums?.classList.toggle('hidden', tab !== 'albums');
+        mediaPaneAlbums?.classList.toggle('flex', tab === 'albums');
+        mediaPaneUpload?.classList.toggle('hidden', tab !== 'upload');
+        mediaPaneUpload?.classList.toggle('flex', tab === 'upload');
+
+        document.querySelectorAll<HTMLButtonElement>('.media-tab-btn').forEach((btn) => {
+          const active = btn.dataset.mediaTab === tab;
+          btn.classList.toggle('bg-[var(--card-bg)]', active);
+          btn.classList.toggle('text-[var(--link)]', active);
+          btn.classList.toggle('font-semibold', active);
+          btn.classList.toggle('shadow-xs', active);
+          btn.classList.toggle('text-[var(--muted)]', !active);
+        });
+
+        if (tab === 'uploaded') loadRepoMedia();
+        else if (tab === 'albums') loadMediaAlbums();
+      }
+
+      function openMediaDialog(mode: MediaDialogMode) {
+        mediaMode = mode;
+        if (mediaDialogTitle) {
+          mediaDialogTitle.textContent =
+            mode === 'cover' ? '选择封面图' : mode === 'insert' ? '插入图片' : '媒体库管理';
+        }
+        if (mediaUploadR2Token) mediaUploadR2Token.value = getGalleryToken();
+        if (mediaUploadStatus) {
+          mediaUploadStatus.textContent = '';
+          mediaUploadStatus.classList.add('hidden');
+        }
+        switchMediaTab('uploaded');
+        mediaDialog?.showModal();
+      }
+
+      function renderRepoMediaGrid() {
+        if (!mediaUploadedGrid) return;
+        const q = (mediaUploadedSearch?.value || '').trim().toLowerCase();
+        const filtered = q
+          ? repoMediaCache.filter((it) => it.name.toLowerCase().includes(q))
+          : repoMediaCache;
+
+        if (filtered.length === 0) {
+          mediaUploadedGrid.innerHTML =
+            '<p class="col-span-full py-10 text-center text-xs text-[var(--muted)]">暂无已上传图片</p>';
+          return;
+        }
+
+        mediaUploadedGrid.innerHTML = '';
+        filtered.forEach((item) => {
+          const publicUrl = `/images/uploads/${item.name}`;
+          const previewSrc = item.download_url || publicUrl;
+          const card = document.createElement('div');
+          card.className = 'group flex flex-col overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--field-bg)]/40';
+
+          const thumbBtn = document.createElement('button');
+          thumbBtn.type = 'button';
+          thumbBtn.className = 'relative aspect-[4/3] w-full overflow-hidden bg-[var(--field-bg)] cursor-pointer';
+          thumbBtn.innerHTML = `<img src="${escapeHtml(previewSrc)}" alt="${escapeHtml(item.name)}" loading="lazy" class="h-full w-full object-cover transition group-hover:scale-105" />`;
+          thumbBtn.addEventListener('click', () => applySelectedMedia(publicUrl, item.name.replace(/\.[^.]+$/, '')));
+
+          const meta = document.createElement('div');
+          meta.className = 'p-2 space-y-1.5 text-[11px]';
+          meta.innerHTML = `<div class="truncate text-[var(--heading)]" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>`;
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center justify-between gap-1';
+
+          if (mediaMode !== 'manage') {
+            const useBtn = document.createElement('button');
+            useBtn.type = 'button';
+            useBtn.className = 'rounded bg-[var(--link)] px-2 py-0.5 text-white hover:bg-[var(--focus)] cursor-pointer';
+            useBtn.textContent = mediaMode === 'cover' ? '设为封面' : '插入';
+            useBtn.addEventListener('click', () => applySelectedMedia(publicUrl, item.name.replace(/\.[^.]+$/, '')));
+            actions.appendChild(useBtn);
+          }
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'rounded border border-[var(--line)] px-2 py-0.5 text-[var(--muted)] hover:text-[var(--link)] cursor-pointer';
+          copyBtn.textContent = '复制';
+          copyBtn.addEventListener('click', () => {
+            navigator.clipboard?.writeText(publicUrl);
+            showToast('已复制路径');
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'rounded border border-[var(--line)] px-2 py-0.5 text-[var(--muted)] hover:text-red-500 cursor-pointer';
+          delBtn.textContent = '删除';
+          delBtn.addEventListener('click', async () => {
+            if (!window.confirm(`确定删除图片「${item.name}」吗？`)) return;
+            try {
+              await ghRequest(item.path, {
+                method: 'DELETE',
+                body: JSON.stringify({
+                  message: `chore(media): delete ${item.name}`,
+                  sha: item.sha,
+                  branch: BRANCH,
+                }),
+              });
+              repoMediaCache = repoMediaCache.filter((x) => x.path !== item.path);
+              renderRepoMediaGrid();
+              showToast('已从仓库删除');
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : '删除失败');
+            }
+          });
+
+          actions.append(copyBtn, delBtn);
+          meta.appendChild(actions);
+          card.append(thumbBtn, meta);
+          mediaUploadedGrid.appendChild(card);
+        });
+      }
+
+      async function loadRepoMedia(force = false) {
+        if (!mediaUploadedGrid) return;
+        if (!force && repoMediaCache.length > 0) {
+          renderRepoMediaGrid();
+          return;
+        }
+        mediaUploadedGrid.innerHTML =
+          '<p class="col-span-full py-10 text-center text-xs text-[var(--muted)]">正在加载媒体库...</p>';
+        try {
+          const items = (await ghRequest(`public/images/uploads?ref=${BRANCH}`)) as Array<
+            RepoMediaItem & { type: string }
+          >;
+          repoMediaCache = items
+            .filter((i) => i.type === 'file' && IMAGE_FILE_RE.test(i.name))
+            .sort((a, b) => b.name.localeCompare(a.name));
+          renderRepoMediaGrid();
+        } catch {
+          repoMediaCache = [];
+          renderRepoMediaGrid();
+        }
+      }
+
+      function populateAlbumDatalist(albums: R2AlbumInfo[]) {
+        if (!mediaAlbumDatalist) return;
+        mediaAlbumDatalist.innerHTML = '';
+        albums.forEach((a) => {
+          const opt = document.createElement('option');
+          opt.value = a.name;
+          mediaAlbumDatalist.appendChild(opt);
+        });
+      }
+
+      async function loadMediaAlbums(force = false) {
+        if (!mediaAlbumPills || !mediaAlbumPhotosGrid) return;
+        if (force || r2AlbumsCache.length === 0) {
+          mediaAlbumPhotosGrid.innerHTML =
+            '<p class="col-span-full py-10 text-center text-xs text-[var(--muted)]">正在加载相册...</p>';
+          try {
+            const headers: Record<string, string> = {};
+            const tok = getGalleryToken();
+            if (tok) headers.Authorization = `Bearer ${tok}`;
+            const res = await fetch('/api/gallery?mode=albums&fresh=1', { headers });
+            const data = (await res.json()) as { configured?: boolean; albums?: R2AlbumInfo[] };
+            r2AlbumsCache = data.albums || [];
+            populateAlbumDatalist(r2AlbumsCache);
+          } catch {
+            r2AlbumsCache = [];
+          }
+        }
+
+        if (r2AlbumsCache.length === 0) {
+          mediaAlbumPills.innerHTML = '';
+          mediaAlbumPhotosGrid.innerHTML =
+            '<p class="col-span-full py-10 text-center text-xs text-[var(--muted)]">暂无相册或 R2 未配置</p>';
+          return;
+        }
+
+        if (!mediaSelectedAlbum || !r2AlbumsCache.some((a) => a.name === mediaSelectedAlbum)) {
+          mediaSelectedAlbum = r2AlbumsCache[0].name;
+        }
+
+        mediaAlbumPills.innerHTML = '';
+        r2AlbumsCache.forEach((alb) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const active = alb.name === mediaSelectedAlbum;
+          btn.className = `rounded-full px-3 py-1 transition cursor-pointer ${
+            active
+              ? 'bg-[var(--link)] text-white font-medium'
+              : 'border border-[var(--line)] text-[var(--text)] hover:border-[var(--link)]'
+          }`;
+          btn.textContent = `${alb.name} (${alb.count})${alb.locked ? ' 🔒' : ''}`;
+          btn.addEventListener('click', () => {
+            mediaSelectedAlbum = alb.name;
+            loadMediaAlbums(false);
+          });
+          mediaAlbumPills.appendChild(btn);
+        });
+
+        await loadMediaAlbumPhotos(1, false);
+      }
+
+      async function loadMediaAlbumPhotos(page: number, append: boolean) {
+        if (!mediaAlbumPhotosGrid || !mediaSelectedAlbum) return;
+        if (!append) {
+          mediaAlbumPhotosCache = [];
+          mediaAlbumPhotosGrid.innerHTML =
+            '<p class="col-span-full py-10 text-center text-xs text-[var(--muted)]">加载照片中...</p>';
+        }
+        try {
+          const headers: Record<string, string> = {};
+          const tok = getGalleryToken();
+          if (tok) headers.Authorization = `Bearer ${tok}`;
+          const res = await fetch(
+            `/api/gallery?mode=album&album=${encodeURIComponent(mediaSelectedAlbum)}&page=${page}&limit=36&fresh=1`,
+            { headers },
+          );
+          const data = (await res.json()) as {
+            locked?: boolean;
+            unlocked?: boolean;
+            photos?: R2PhotoInfo[];
+            hasMore?: boolean;
+          };
+
+          const needToken = Boolean(data.locked && data.unlocked === false);
+          mediaAlbumLockBar?.classList.toggle('hidden', !needToken);
+          mediaAlbumLockBar?.classList.toggle('flex', needToken);
+
+          if (needToken) {
+            mediaAlbumPhotosGrid.innerHTML =
+              '<p class="col-span-full py-10 text-center text-xs text-[var(--muted)]">输入上方图库管理口令以浏览加密相册</p>';
+            mediaAlbumMoreWrap?.classList.add('hidden');
+            return;
+          }
+
+          const list = data.photos || [];
+          mediaAlbumPage = page;
+          mediaAlbumHasMore = Boolean(data.hasMore);
+          mediaAlbumPhotosCache = append ? [...mediaAlbumPhotosCache, ...list] : list;
+          mediaAlbumMoreWrap?.classList.toggle('hidden', !mediaAlbumHasMore);
+
+          if (mediaAlbumPhotosCache.length === 0) {
+            mediaAlbumPhotosGrid.innerHTML =
+              '<p class="col-span-full py-10 text-center text-xs text-[var(--muted)]">该相册暂无照片</p>';
+            return;
+          }
+
+          mediaAlbumPhotosGrid.innerHTML = '';
+          mediaAlbumPhotosCache.forEach((photo) => {
+            const card = document.createElement('div');
+            card.className = 'group flex flex-col overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--field-bg)]/40';
+            const thumbBtn = document.createElement('button');
+            thumbBtn.type = 'button';
+            thumbBtn.className = 'aspect-[4/3] w-full overflow-hidden bg-[var(--field-bg)] cursor-pointer';
+            thumbBtn.innerHTML = `<img src="${escapeHtml(photo.thumbUrl)}" alt="${escapeHtml(photo.name)}" loading="lazy" class="h-full w-full object-cover transition group-hover:scale-105" />`;
+            thumbBtn.addEventListener('click', () => applySelectedMedia(photo.url, photo.name));
+
+            const meta = document.createElement('div');
+            meta.className = 'p-2 flex items-center justify-between gap-1 text-[11px]';
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'truncate text-[var(--heading)]';
+            nameSpan.textContent = photo.name;
+
+            const actBtn = document.createElement('button');
+            actBtn.type = 'button';
+            actBtn.className = 'shrink-0 rounded bg-[var(--link)] px-2 py-0.5 text-white hover:bg-[var(--focus)] cursor-pointer';
+            actBtn.textContent = mediaMode === 'cover' ? '封面' : mediaMode === 'insert' ? '插入' : '复制';
+            actBtn.addEventListener('click', () => applySelectedMedia(photo.url, photo.name));
+
+            meta.append(nameSpan, actBtn);
+            card.append(thumbBtn, meta);
+            mediaAlbumPhotosGrid.appendChild(card);
+          });
+        } catch {
+          mediaAlbumPhotosGrid.innerHTML =
+            '<p class="col-span-full py-10 text-center text-xs text-red-500">加载失败</p>';
+        }
+      }
+
+      async function handleMediaUploadFiles(files: FileList | File[]) {
+        const imgs = Array.from(files).filter((f) => f.type.startsWith('image/'));
+        if (imgs.length === 0) return;
+
+        const dest = (document.querySelector('input[name="media-upload-dest"]:checked') as HTMLInputElement | null)?.value || 'repo';
+        if (dest === 'r2') {
+          const tok = mediaUploadR2Token?.value.trim();
+          if (tok) setGalleryToken(tok);
+          if (!getGalleryToken()) {
+            showToast('请先填写图库管理口令');
+            mediaUploadR2Token?.focus();
+            return;
+          }
+        }
+
+        if (mediaUploadStatus) {
+          mediaUploadStatus.textContent = `正在上传 ${imgs.length} 张图片...`;
+          mediaUploadStatus.classList.remove('hidden');
+        }
+
+        try {
+          const results: Array<{ url: string; alt: string }> = [];
+          const targetAlbum = mediaUploadAlbum?.value.trim() || '日常';
+
+          for (let i = 0; i < imgs.length; i++) {
+            const f = imgs[i];
+            if (mediaUploadStatus) {
+              mediaUploadStatus.textContent = `正在处理 (${i + 1}/${imgs.length})：${f.name}`;
+            }
+            if (dest === 'r2') {
+              const res = await uploadImageToR2(f, targetAlbum);
+              results.push({ url: res.url, alt: f.name.replace(/\.[^.]+$/, '') });
+            } else {
+              const url = await uploadImageToRepo(f);
+              results.push({ url, alt: f.name.replace(/\.[^.]+$/, '') });
+            }
+          }
+
+          repoMediaCache = [];
+          if (dest === 'r2') r2AlbumsCache = [];
+          if (mediaUploadStatus) mediaUploadStatus.textContent = '上传完成';
+
+          if (mediaMode === 'cover' && results[0]) {
+            applySelectedMedia(results[0].url, results[0].alt);
+          } else if (mediaMode === 'insert') {
+            const md = results.map((r) => `![${r.alt}](${r.url})`).join('\n');
+            insertAtCursor(`${md}\n`, '');
+            mediaDialog?.close();
+            showToast(`已插入 ${results.length} 张图片`);
+          } else {
+            showToast(`已上传 ${results.length} 张图片`);
+            switchMediaTab(dest === 'r2' ? 'albums' : 'uploaded');
+          }
         } catch (err) {
-          showToast(err instanceof Error ? err.message : '图片上传失败');
-        } finally {
-          bodyImgInput.value = '';
+          if (mediaUploadStatus) {
+            mediaUploadStatus.textContent = err instanceof Error ? err.message : '上传失败';
+          }
+          showToast(err instanceof Error ? err.message : '上传失败');
+        }
+      }
+
+      // Media Dialog Events
+      mediaBtn?.addEventListener('click', () => openMediaDialog('manage'));
+      mediaDialogClose?.addEventListener('click', () => mediaDialog?.close());
+      mediaDialog?.addEventListener('click', (e) => {
+        if (e.target === mediaDialog) mediaDialog.close();
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.media-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tab = (btn.dataset.mediaTab || 'uploaded') as 'uploaded' | 'albums' | 'upload';
+          switchMediaTab(tab);
+        });
+      });
+
+      mediaUploadedSearch?.addEventListener('input', renderRepoMediaGrid);
+      mediaUploadedRefresh?.addEventListener('click', () => loadRepoMedia(true));
+      mediaAlbumsRefresh?.addEventListener('click', () => loadMediaAlbums(true));
+      mediaAlbumMoreBtn?.addEventListener('click', () => loadMediaAlbumPhotos(mediaAlbumPage + 1, true));
+
+      mediaAlbumTokenBtn?.addEventListener('click', () => {
+        const val = mediaAlbumTokenInput?.value.trim() || '';
+        if (!val) return;
+        setGalleryToken(val);
+        loadMediaAlbumPhotos(1, false);
+      });
+
+      document.querySelectorAll<HTMLInputElement>('input[name="media-upload-dest"]').forEach((radio) => {
+        radio.addEventListener('change', () => {
+          const isR2 = radio.value === 'r2' && radio.checked;
+          mediaUploadR2Opts?.classList.toggle('hidden', !isR2);
+          mediaUploadR2Opts?.classList.toggle('grid', isR2);
+          if (isR2 && r2AlbumsCache.length === 0) loadMediaAlbums(true);
+        });
+      });
+
+      mediaUploadDropzone?.addEventListener('click', () => mediaUploadFileInput?.click());
+      mediaUploadFileInput?.addEventListener('change', () => {
+        if (mediaUploadFileInput.files?.length) {
+          handleMediaUploadFiles(mediaUploadFileInput.files);
+          mediaUploadFileInput.value = '';
+        }
+      });
+      mediaUploadDropzone?.addEventListener('dragover', (e) => e.preventDefault());
+      mediaUploadDropzone?.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (e.dataTransfer?.files?.length) handleMediaUploadFiles(e.dataTransfer.files);
+      });
+      mediaDialog?.addEventListener('paste', (e) => {
+        if (mediaActiveTab !== 'upload') return;
+        const files = Array.from(e.clipboardData?.items || [])
+          .filter((it) => it.type.startsWith('image/'))
+          .map((it) => it.getAsFile())
+          .filter((f): f is File => Boolean(f));
+        if (files.length) {
+          e.preventDefault();
+          handleMediaUploadFiles(files);
         }
       });
 
-      propCoverUploadBtn?.addEventListener('click', () => propCoverFileInput?.click());
-      propCoverFileInput?.addEventListener('change', async () => {
-        const file = propCoverFileInput.files?.[0];
-        if (!file || !propCover) return;
+      // ============================================================
+      // Album Manager Workspace (#write-gallery-pane)
+      // ============================================================
+      let wgAlbums: R2AlbumInfo[] = [];
+      let wgCurrentAlbum: string | null = null;
+      let wgPhotos: R2PhotoInfo[] = [];
+      let wgPage = 1;
+      let wgHasMore = false;
+      let wgSelecting = false;
+      const wgSelectedKeys = new Set<string>();
+
+      const wgBackBtn = document.getElementById('wg-back-btn');
+      const wgTitle = document.getElementById('wg-title');
+      const wgStats = document.getElementById('wg-stats');
+      const wgTokenForm = document.getElementById('wg-token-form') as HTMLFormElement | null;
+      const wgTokenInput = document.getElementById('wg-token-input') as HTMLInputElement | null;
+      const wgTokenBadge = document.getElementById('wg-token-badge');
+      const wgTokenClear = document.getElementById('wg-token-clear');
+      const wgUploadBtn = document.getElementById('wg-upload-btn');
+      const wgRefreshBtn = document.getElementById('wg-refresh-btn');
+      const wgAlbumActions = document.getElementById('wg-album-actions');
+      const wgRenameAlbumBtn = document.getElementById('wg-rename-album-btn');
+      const wgLockAlbumBtn = document.getElementById('wg-lock-album-btn');
+      const wgSelectToggleBtn = document.getElementById('wg-select-toggle-btn');
+      const wgBatchBar = document.getElementById('wg-batch-bar');
+      const wgBatchCount = document.getElementById('wg-batch-count');
+      const wgBatchAll = document.getElementById('wg-batch-all');
+      const wgBatchMove = document.getElementById('wg-batch-move');
+      const wgBatchDelete = document.getElementById('wg-batch-delete');
+      const wgAlbumsGrid = document.getElementById('wg-albums-grid');
+      const wgPhotosGrid = document.getElementById('wg-photos-grid');
+      const wgLoadMoreWrap = document.getElementById('wg-load-more-wrap');
+      const wgLoadMoreBtn = document.getElementById('wg-load-more-btn');
+
+      const wgUploadDialog = document.getElementById('write-album-upload-dialog') as HTMLDialogElement | null;
+      const wgUploadClose = document.getElementById('wg-upload-close');
+      const wgUploadAlbumInput = document.getElementById('wg-upload-album-input') as HTMLInputElement | null;
+      const wgUploadDropzone = document.getElementById('wg-upload-dropzone');
+      const wgUploadFileInput = document.getElementById('wg-upload-file-input') as HTMLInputElement | null;
+      const wgUploadStatus = document.getElementById('wg-upload-status');
+
+      function syncGalleryTokenUI() {
+        const has = Boolean(getGalleryToken());
+        wgTokenForm?.classList.toggle('hidden', has);
+        wgTokenBadge?.classList.toggle('hidden', !has);
+        wgTokenBadge?.classList.toggle('inline-flex', has);
+      }
+
+      async function loadWriteGalleryAlbums() {
+        if (!wgAlbumsGrid || !wgPhotosGrid) return;
+        wgCurrentAlbum = null;
+        wgSelecting = false;
+        wgSelectedKeys.clear();
+        wgBackBtn?.classList.add('hidden');
+        wgAlbumActions?.classList.add('hidden');
+        wgAlbumActions?.classList.remove('flex');
+        wgPhotosGrid.classList.add('hidden');
+        wgLoadMoreWrap?.classList.add('hidden');
+        wgAlbumsGrid.classList.remove('hidden');
+        if (wgTitle) wgTitle.textContent = '相册管理';
+        if (wgStats) wgStats.textContent = '加载中...';
+
         try {
-          const url = await uploadImageToRepo(file);
-          propCover.value = url;
-        } catch (err) {
-          showToast(err instanceof Error ? err.message : '封面上传失败');
-        } finally {
-          propCoverFileInput.value = '';
+          const headers: Record<string, string> = {};
+          const tok = getGalleryToken();
+          if (tok) headers.Authorization = `Bearer ${tok}`;
+          const res = await fetch('/api/gallery?mode=albums&fresh=1', { headers });
+          const data = (await res.json()) as { albums?: R2AlbumInfo[]; totalPhotos?: number; configured?: boolean };
+          wgAlbums = data.albums || [];
+          populateAlbumDatalist(wgAlbums);
+          if (wgStats) wgStats.textContent = `${wgAlbums.length} 个相册 · ${data.totalPhotos || 0} 张`;
+
+          if (wgAlbums.length === 0) {
+            wgAlbumsGrid.innerHTML = '<p class="col-span-full py-12 text-center text-xs text-[var(--muted)]">暂无相册，点击右上角「上传照片」创建</p>';
+            return;
+          }
+
+          wgAlbumsGrid.innerHTML = '';
+          wgAlbums.forEach((alb) => {
+            const card = document.createElement('div');
+            card.className = 'group overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--field-bg)]/35 transition hover:border-[var(--link)]';
+
+            const coverBtn = document.createElement('button');
+            coverBtn.type = 'button';
+            coverBtn.className = 'relative aspect-[4/3] w-full overflow-hidden bg-[var(--field-bg)] cursor-pointer flex items-center justify-center';
+            coverBtn.innerHTML = alb.cover
+              ? `<img src="${escapeHtml(alb.cover)}" alt="${escapeHtml(alb.name)}" class="h-full w-full object-cover transition group-hover:scale-105" />`
+              : '<span class="text-xs text-[var(--muted)]">🔒 已加密</span>';
+            coverBtn.addEventListener('click', () => openWriteAlbum(alb.name));
+
+            const body = document.createElement('div');
+            body.className = 'p-3 flex items-center justify-between gap-2 text-xs';
+            body.innerHTML = `<div class="min-w-0"><div class="truncate font-semibold text-[var(--heading)]">${escapeHtml(alb.name)} ${alb.locked ? '🔒' : ''}</div><div class="text-[11px] text-[var(--muted)]">${alb.count} 张</div></div>`;
+
+            const openBtn = document.createElement('button');
+            openBtn.type = 'button';
+            openBtn.className = 'shrink-0 rounded border border-[var(--line)] px-2.5 py-1 text-[11px] hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer';
+            openBtn.textContent = '编辑';
+            openBtn.addEventListener('click', () => openWriteAlbum(alb.name));
+
+            body.appendChild(openBtn);
+            card.append(coverBtn, body);
+            wgAlbumsGrid.appendChild(card);
+          });
+        } catch {
+          if (wgStats) wgStats.textContent = '加载失败';
         }
+      }
+
+      function syncWgBatchBar() {
+        if (wgBatchCount) wgBatchCount.textContent = `已选 ${wgSelectedKeys.size} 张`;
+        wgBatchBar?.classList.toggle('hidden', !wgSelecting);
+        wgBatchBar?.classList.toggle('flex', wgSelecting);
+        if (wgSelectToggleBtn) wgSelectToggleBtn.textContent = wgSelecting ? '退出批量' : '批量管理';
+      }
+
+      async function openWriteAlbum(albumName: string, page = 1, append = false) {
+        if (!wgAlbumsGrid || !wgPhotosGrid) return;
+        wgCurrentAlbum = albumName;
+        if (!append) {
+          wgPhotos = [];
+          wgSelecting = false;
+          wgSelectedKeys.clear();
+          syncWgBatchBar();
+        }
+
+        wgAlbumsGrid.classList.add('hidden');
+        wgPhotosGrid.classList.remove('hidden');
+        wgBackBtn?.classList.remove('hidden');
+        wgBackBtn?.classList.add('inline-flex');
+        wgAlbumActions?.classList.remove('hidden');
+        wgAlbumActions?.classList.add('flex');
+        if (wgTitle) wgTitle.textContent = albumName;
+
+        try {
+          const headers: Record<string, string> = {};
+          const tok = getGalleryToken();
+          if (tok) headers.Authorization = `Bearer ${tok}`;
+          const res = await fetch(
+            `/api/gallery?mode=album&album=${encodeURIComponent(albumName)}&page=${page}&limit=24&fresh=1`,
+            { headers },
+          );
+          const data = (await res.json()) as {
+            locked?: boolean;
+            unlocked?: boolean;
+            photos?: R2PhotoInfo[];
+            total?: number;
+            hasMore?: boolean;
+          };
+
+          if (data.locked && data.unlocked === false) {
+            wgPhotosGrid.innerHTML =
+              '<p class="col-span-full py-12 text-center text-xs text-[var(--muted)]">相册已加密，请在右上角输入并验证图库管理口令</p>';
+            wgLoadMoreWrap?.classList.add('hidden');
+            return;
+          }
+
+          wgPage = page;
+          wgHasMore = Boolean(data.hasMore);
+          wgPhotos = append ? [...wgPhotos, ...(data.photos || [])] : (data.photos || []);
+          if (wgStats) wgStats.textContent = `共 ${data.total ?? wgPhotos.length} 张`;
+          wgLoadMoreWrap?.classList.toggle('hidden', !wgHasMore);
+          renderWriteAlbumPhotos();
+        } catch {
+          showToast('读取相册失败');
+        }
+      }
+
+      function renderWriteAlbumPhotos() {
+        if (!wgPhotosGrid) return;
+        if (wgPhotos.length === 0) {
+          wgPhotosGrid.innerHTML = '<p class="col-span-full py-12 text-center text-xs text-[var(--muted)]">该相册暂无照片</p>';
+          return;
+        }
+        wgPhotosGrid.innerHTML = '';
+        wgPhotos.forEach((photo) => {
+          const selected = wgSelectedKeys.has(photo.key);
+          const card = document.createElement('div');
+          card.className = `flex flex-col overflow-hidden rounded-lg border bg-[var(--field-bg)]/35 ${
+            selected ? 'border-[var(--link)] ring-2 ring-[var(--link)]/30' : 'border-[var(--line)]'
+          }`;
+
+          const imgWrap = document.createElement('div');
+          imgWrap.className = 'relative aspect-[4/3] w-full overflow-hidden bg-[var(--field-bg)] cursor-pointer';
+          imgWrap.innerHTML = `<img src="${escapeHtml(photo.thumbUrl)}" alt="${escapeHtml(photo.name)}" loading="lazy" class="h-full w-full object-cover" />`;
+          imgWrap.addEventListener('click', () => {
+            if (!wgSelecting) return;
+            if (wgSelectedKeys.has(photo.key)) wgSelectedKeys.delete(photo.key);
+            else wgSelectedKeys.add(photo.key);
+            syncWgBatchBar();
+            renderWriteAlbumPhotos();
+          });
+
+          const info = document.createElement('div');
+          info.className = 'p-2 space-y-1.5 text-[11px]';
+          info.innerHTML = `<div class="truncate text-[var(--heading)]">${escapeHtml(photo.name)}</div>`;
+
+          const row = document.createElement('div');
+          row.className = 'flex flex-wrap items-center gap-1';
+
+          const insBtn = document.createElement('button');
+          insBtn.type = 'button';
+          insBtn.className = 'rounded bg-[var(--link)] px-1.5 py-0.5 text-white hover:bg-[var(--focus)] cursor-pointer';
+          insBtn.textContent = '插入文章';
+          insBtn.addEventListener('click', () => {
+            setGalleryWorkspace(false);
+            insertAtCursor(`![${photo.name}](${photo.url})\n`, '');
+            showToast('已插入当前文章');
+          });
+
+          const moveBtn = document.createElement('button');
+          moveBtn.type = 'button';
+          moveBtn.className = 'rounded border border-[var(--line)] px-1.5 py-0.5 text-[var(--muted)] hover:text-[var(--link)] cursor-pointer';
+          moveBtn.textContent = '转移';
+          moveBtn.addEventListener('click', async () => {
+            const target = window.prompt('转移到目标相册名称：', wgCurrentAlbum || '日常');
+            if (!target || !target.trim() || target.trim() === wgCurrentAlbum) return;
+            try {
+              await callGalleryManage({
+                action: 'move',
+                targetAlbum: target.trim(),
+                items: [{ key: photo.key, thumbKey: photo.thumbKey }],
+              });
+              markR2Dirty();
+              showToast(`已转移到「${target.trim()}」`);
+              if (wgCurrentAlbum) openWriteAlbum(wgCurrentAlbum, 1, false);
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : '转移失败');
+            }
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'rounded border border-[var(--line)] px-1.5 py-0.5 text-[var(--muted)] hover:text-red-500 cursor-pointer';
+          delBtn.textContent = '删除';
+          delBtn.addEventListener('click', async () => {
+            if (!window.confirm(`确定删除照片「${photo.name}」吗？`)) return;
+            try {
+              await callGalleryManage({
+                action: 'delete',
+                key: photo.key,
+                thumbKey: photo.thumbKey,
+              });
+              markR2Dirty();
+              showToast('已删除');
+              if (wgCurrentAlbum) openWriteAlbum(wgCurrentAlbum, 1, false);
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : '删除失败');
+            }
+          });
+
+          row.append(insBtn, moveBtn, delBtn);
+          info.appendChild(row);
+          card.append(imgWrap, info);
+          wgPhotosGrid.appendChild(card);
+        });
+      }
+
+      wgTokenForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const val = wgTokenInput?.value.trim() || '';
+        if (!val) return;
+        try {
+          setGalleryToken(val);
+          await callGalleryManage({ action: 'verify' });
+          if (wgTokenInput) wgTokenInput.value = '';
+          syncGalleryTokenUI();
+          showToast('口令验证成功');
+          if (wgCurrentAlbum) openWriteAlbum(wgCurrentAlbum, 1, false);
+          else loadWriteGalleryAlbums();
+        } catch (err) {
+          setGalleryToken('');
+          showToast(err instanceof Error ? err.message : '口令不正确');
+        }
+      });
+
+      wgTokenClear?.addEventListener('click', () => {
+        setGalleryToken('');
+        syncGalleryTokenUI();
+        if (wgCurrentAlbum) openWriteAlbum(wgCurrentAlbum, 1, false);
+      });
+
+      wgBackBtn?.addEventListener('click', loadWriteGalleryAlbums);
+      wgRefreshBtn?.addEventListener('click', () => {
+        if (wgCurrentAlbum) openWriteAlbum(wgCurrentAlbum, 1, false);
+        else loadWriteGalleryAlbums();
+      });
+      wgLoadMoreBtn?.addEventListener('click', () => {
+        if (wgCurrentAlbum) openWriteAlbum(wgCurrentAlbum, wgPage + 1, true);
+      });
+
+      wgRenameAlbumBtn?.addEventListener('click', async () => {
+        if (!wgCurrentAlbum) return;
+        const next = window.prompt('输入新相册名称：', wgCurrentAlbum);
+        if (!next || !next.trim() || next.trim() === wgCurrentAlbum) return;
+        try {
+          showToast('正在重命名相册...');
+          await callGalleryManage({
+            action: 'rename-album',
+            oldAlbum: wgCurrentAlbum,
+            newAlbum: next.trim(),
+          });
+          markR2Dirty();
+          showToast('相册已重命名');
+          openWriteAlbum(next.trim(), 1, false);
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : '重命名失败');
+        }
+      });
+
+      wgLockAlbumBtn?.addEventListener('click', async () => {
+        if (!wgCurrentAlbum) return;
+        const pwd = window.prompt(`为「${wgCurrentAlbum}」设置访问密码（留空则移除密码）：`, '');
+        if (pwd === null) return;
+        const hint = pwd.trim() ? (window.prompt('密码提示（可选）：', '') ?? '') : '';
+        try {
+          await callGalleryManage({
+            action: 'set-album-password',
+            album: wgCurrentAlbum,
+            password: pwd.trim(),
+            hint: hint.trim(),
+          });
+          markR2Dirty();
+          showToast(pwd.trim() ? '已设置相册密码' : '已移除相册密码');
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : '设置密码失败');
+        }
+      });
+
+      wgSelectToggleBtn?.addEventListener('click', () => {
+        wgSelecting = !wgSelecting;
+        if (!wgSelecting) wgSelectedKeys.clear();
+        syncWgBatchBar();
+        renderWriteAlbumPhotos();
+      });
+
+      wgBatchAll?.addEventListener('click', () => {
+        wgPhotos.forEach((p) => wgSelectedKeys.add(p.key));
+        syncWgBatchBar();
+        renderWriteAlbumPhotos();
+      });
+
+      wgBatchMove?.addEventListener('click', async () => {
+        if (wgSelectedKeys.size === 0) return;
+        const target = window.prompt(`将选中的 ${wgSelectedKeys.size} 张照片转移到相册：`, '日常');
+        if (!target || !target.trim()) return;
+        const items = wgPhotos
+          .filter((p) => wgSelectedKeys.has(p.key))
+          .map((p) => ({ key: p.key, thumbKey: p.thumbKey }));
+        try {
+          await callGalleryManage({ action: 'move', targetAlbum: target.trim(), items });
+          markR2Dirty();
+          showToast(`已转移 ${items.length} 张照片`);
+          if (wgCurrentAlbum) openWriteAlbum(wgCurrentAlbum, 1, false);
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : '批量转移失败');
+        }
+      });
+
+      wgBatchDelete?.addEventListener('click', async () => {
+        if (wgSelectedKeys.size === 0) return;
+        if (!window.confirm(`确定永久删除选中的 ${wgSelectedKeys.size} 张照片吗？`)) return;
+        const targets = wgPhotos.filter((p) => wgSelectedKeys.has(p.key));
+        let ok = 0;
+        for (const p of targets) {
+          try {
+            await callGalleryManage({ action: 'delete', key: p.key, thumbKey: p.thumbKey });
+            ok += 1;
+          } catch {}
+        }
+        markR2Dirty();
+        showToast(`已删除 ${ok} 张照片`);
+        if (wgCurrentAlbum) openWriteAlbum(wgCurrentAlbum, 1, false);
+      });
+
+      wgUploadBtn?.addEventListener('click', () => {
+        if (!getGalleryToken()) {
+          showToast('请先输入并验证图库管理口令');
+          wgTokenInput?.focus();
+          return;
+        }
+        if (wgUploadAlbumInput) wgUploadAlbumInput.value = wgCurrentAlbum || '日常';
+        if (wgUploadStatus) {
+          wgUploadStatus.textContent = '';
+          wgUploadStatus.classList.add('hidden');
+        }
+        wgUploadDialog?.showModal();
+      });
+
+      wgUploadClose?.addEventListener('click', () => wgUploadDialog?.close());
+      wgUploadDialog?.addEventListener('click', (e) => {
+        if (e.target === wgUploadDialog) wgUploadDialog.close();
+      });
+      wgUploadDropzone?.addEventListener('click', () => wgUploadFileInput?.click());
+
+      async function handleWgAlbumUpload(files: FileList | File[]) {
+        const imgs = Array.from(files).filter((f) => f.type.startsWith('image/'));
+        if (imgs.length === 0) return;
+        const album = wgUploadAlbumInput?.value.trim() || '日常';
+        if (wgUploadStatus) {
+          wgUploadStatus.textContent = `正在上传 ${imgs.length} 张...`;
+          wgUploadStatus.classList.remove('hidden');
+        }
+        try {
+          for (let i = 0; i < imgs.length; i++) {
+            if (wgUploadStatus) wgUploadStatus.textContent = `正在上传 (${i + 1}/${imgs.length})：${imgs[i].name}`;
+            await uploadImageToR2(imgs[i], album);
+          }
+          wgUploadDialog?.close();
+          showToast(`已上传 ${imgs.length} 张到「${album}」`);
+          openWriteAlbum(album, 1, false);
+        } catch (err) {
+          if (wgUploadStatus) wgUploadStatus.textContent = err instanceof Error ? err.message : '上传失败';
+        }
+      }
+
+      wgUploadFileInput?.addEventListener('change', () => {
+        if (wgUploadFileInput.files?.length) {
+          handleWgAlbumUpload(wgUploadFileInput.files);
+          wgUploadFileInput.value = '';
+        }
+      });
+      wgUploadDropzone?.addEventListener('dragover', (e) => e.preventDefault());
+      wgUploadDropzone?.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (e.dataTransfer?.files?.length) handleWgAlbumUpload(e.dataTransfer.files);
+      });
+
+      insertImgBtn?.addEventListener('click', () => openMediaDialog('insert'));
+      propCoverUploadBtn?.addEventListener('click', () => openMediaDialog('cover'));
+      propCover?.addEventListener('input', syncCoverPreview);
+      propCoverClearBtn?.addEventListener('click', () => {
+        if (propCover) propCover.value = '';
+        syncCoverPreview();
       });
 
       // Paste / Drop image in editor + Tab indent

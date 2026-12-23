@@ -1,5 +1,10 @@
 import crypto from 'node:crypto';
-import { CopyObjectCommand, DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import {
+  CopyObjectCommand,
+  DeleteObjectCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
@@ -14,6 +19,37 @@ import {
 } from './_r2.js';
 
 const SAFE_EXT_RE = /\.(webp|jpe?g|png|gif|avif)$/i;
+const IMAGE_EXT_RE = /\.(webp|jpe?g|png|gif|avif)$/i;
+
+async function listAllKeys(
+  client: ReturnType<typeof createR2Client>,
+  bucket: string,
+  prefix: string,
+  delimiter?: string,
+): Promise<string[]> {
+  const keys: string[] = [];
+  let continuationToken: string | undefined;
+  do {
+    const res = await client.send(
+      new ListObjectsV2Command({
+        Bucket: bucket,
+        Prefix: prefix,
+        Delimiter: delimiter,
+        ContinuationToken: continuationToken,
+        MaxKeys: 1000,
+      }),
+    );
+    if (res.Contents) {
+      for (const obj of res.Contents) {
+        if (obj.Key && (obj.Size ?? 0) > 0 && IMAGE_EXT_RE.test(obj.Key)) {
+          keys.push(obj.Key);
+        }
+      }
+    }
+    continuationToken = res.IsTruncated ? res.NextContinuationToken : undefined;
+  } while (continuationToken);
+  return keys;
+}
 
 function parseBody(body: VercelRequest['body']): Record<string, unknown> {
   if (!body) return {};
@@ -302,6 +338,109 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       console.error('Set album password error:', err);
       return res.status(500).json({
         error: err instanceof Error ? err.message : '保存相册密码失败',
+      });
+    }
+  }
+
+  if (action === 'rename-album') {
+    const rawOld = typeof body.oldAlbum === 'string' ? body.oldAlbum.trim() : '';
+    const rawNew = typeof body.newAlbum === 'string' ? body.newAlbum.trim() : '';
+    const oldAlbum = rawOld ? sanitizeSegment(rawOld, '') : '';
+    const newAlbum = rawNew ? sanitizeSegment(rawNew, '') : '';
+
+    if (!oldAlbum || !newAlbum) {
+      return res.status(400).json({ error: '请输入有效的相册名称' });
+    }
+    if (oldAlbum === newAlbum) {
+      return res.status(400).json({ error: '新相册名称与原名称相同' });
+    }
+
+    try {
+      const keys = await listAllKeys(client, cfg.bucketName, `albums/${oldAlbum}/`);
+      if (oldAlbum === '日常') {
+        const rootKeys = await listAllKeys(client, cfg.bucketName, 'albums/', '/');
+        keys.push(...rootKeys);
+      }
+
+      let moved = 0;
+      let failed = 0;
+      let cursor = 0;
+      const concurrency = Math.min(4, Math.max(1, keys.length));
+
+      await Promise.all(
+        Array.from({ length: concurrency }, async () => {
+          while (cursor < keys.length) {
+            const key = keys[cursor++];
+            const fileName = key.split('/').pop();
+            if (!fileName) {
+              failed += 1;
+              continue;
+            }
+            const destFullKey = `albums/${newAlbum}/${fileName}`;
+            const destThumbKey = `thumbs/${newAlbum}/${fileName}`;
+            const srcThumbKey = key.replace(/^albums\//, 'thumbs/');
+
+            try {
+              await client.send(
+                new CopyObjectCommand({
+                  Bucket: cfg.bucketName,
+                  CopySource: `${cfg.bucketName}/${encodeKeyPath(key)}`,
+                  Key: destFullKey,
+                  MetadataDirective: 'COPY',
+                }),
+              );
+              await client.send(
+                new DeleteObjectCommand({
+                  Bucket: cfg.bucketName,
+                  Key: key,
+                }),
+              );
+
+              await client
+                .send(
+                  new CopyObjectCommand({
+                    Bucket: cfg.bucketName,
+                    CopySource: `${cfg.bucketName}/${encodeKeyPath(srcThumbKey)}`,
+                    Key: destThumbKey,
+                    MetadataDirective: 'COPY',
+                  }),
+                )
+                .then(() =>
+                  client.send(
+                    new DeleteObjectCommand({
+                      Bucket: cfg.bucketName,
+                      Key: srcThumbKey,
+                    }),
+                  ),
+                )
+                .catch(() => undefined);
+
+              moved += 1;
+            } catch {
+              failed += 1;
+            }
+          }
+        }),
+      );
+
+      const locks = await getAlbumLocks(client, cfg.bucketName);
+      if (locks[oldAlbum]) {
+        locks[newAlbum] = locks[oldAlbum];
+        delete locks[oldAlbum];
+        await saveAlbumLocks(client, cfg.bucketName, locks);
+      }
+
+      return res.status(failed > 0 && moved === 0 ? 500 : 200).json({
+        ok: failed === 0 || moved > 0,
+        oldAlbum,
+        newAlbum,
+        moved,
+        failed,
+      });
+    } catch (err) {
+      console.error('Rename album error:', err);
+      return res.status(500).json({
+        error: err instanceof Error ? err.message : '重命名相册失败',
       });
     }
   }
