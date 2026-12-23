@@ -90,22 +90,6 @@ collections:
       - { label: "草稿 (不公开)", name: "draft", widget: "boolean", default: false, required: false }
       - { label: "正文 (Markdown)", name: "body", widget: "markdown", required: true }
 
-  - name: "moments"
-    label: "随记"
-    label_singular: "随记"
-    folder: "src/content/moments"
-    create: true
-    slug: "{{year}}-{{month}}-{{day}}-{{hour}}{{minute}}"
-    summary: "{{pubDate | date('YYYY-MM-DD HH:mm')}} · {{body | truncate(36)}}"
-    sortable_fields: ["pubDate"]
-    fields:
-      - { label: "发布时间", name: "pubDate", widget: "datetime", format: "YYYY-MM-DD HH:mm:ss", date_format: "YYYY-MM-DD", time_format: "HH:mm:ss", required: true }
-      - { label: "标签", name: "tags", widget: "list", default: ["日常"], required: false }
-      - { label: "配图 (可选)", name: "image", widget: "image", required: false }
-      - { label: "置顶", name: "pinned", widget: "boolean", default: false, required: false }
-      - { label: "草稿 (不公开)", name: "draft", widget: "boolean", default: false, required: false }
-      - { label: "内容 (Markdown)", name: "body", widget: "markdown", required: true }
-
   - name: "projects"
     label: "项目展示"
     label_singular: "项目"
