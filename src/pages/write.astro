@@ -10,7 +10,6 @@ import {
   Heading2,
   Heading3,
   ImagePlus,
-  Images,
   Italic,
   Link2,
   List,
@@ -113,10 +112,8 @@ import { SITE } from '../config/site';
           </form>
         </details>
 
-        <div class="mt-6 flex items-center justify-center gap-4 text-xs text-[var(--muted)]">
-          <a href="/" class="hover:text-[var(--link)]">返回博客</a>
-          <span>·</span>
-          <a href="/admin/" class="hover:text-[var(--link)]">旧版后台</a>
+        <div class="mt-6 flex items-center justify-center text-xs text-[var(--muted)]">
+          <a href="/" class="hover:text-[var(--link)]">← 返回博客</a>
         </div>
       </div>
     </div>
@@ -187,16 +184,6 @@ import { SITE } from '../config/site';
             <span id="write-status-text" class="hidden md:inline text-[11px] text-[var(--muted)] mr-1">
               未保存新草稿
             </span>
-
-            <button
-              type="button"
-              id="write-media-btn"
-              title="媒体库管理"
-              class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--card-bg)] px-2.5 text-xs font-medium text-[var(--text)] transition hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
-            >
-              <Images class="h-3.5 w-3.5" />
-              <span class="hidden sm:inline">媒体库</span>
-            </button>
 
             <button
               type="button"
@@ -325,8 +312,7 @@ import { SITE } from '../config/site';
         <p class="py-8 text-center text-[var(--muted)]">加载中...</p>
       </div>
 
-      <div class="border-t border-[var(--line)] px-4 py-3 flex items-center justify-between text-[11px] text-[var(--muted)]">
-        <a href="/admin/" class="hover:text-[var(--link)]">传统后台 (/admin) ↗</a>
+      <div class="border-t border-[var(--line)] px-4 py-3 flex items-center justify-end text-[11px] text-[var(--muted)]">
         <a href="/gallery" class="hover:text-[var(--link)]">图库管理 ↗</a>
       </div>
     </aside>
@@ -648,7 +634,6 @@ import { SITE } from '../config/site';
       const modeEditBtn = document.getElementById('mode-edit-btn');
       const modePreviewBtn = document.getElementById('mode-preview-btn');
       const statusText = document.getElementById('write-status-text');
-      const mediaBtn = document.getElementById('write-media-btn');
       const propsToggle = document.getElementById('write-props-toggle');
       const publishBtn = document.getElementById('write-publish-btn') as HTMLButtonElement | null;
       const themeBtn = document.getElementById('write-theme-btn');
@@ -1420,8 +1405,6 @@ import { SITE } from '../config/site';
           else if (editParam.includes('/digests/')) activeCol = 'digests';
           else activeCol = 'blog';
           loadSingleFile(editParam);
-        } else if (params.get('media') === '1') {
-          openMediaDialog('manage');
         }
       }
 
@@ -1725,7 +1708,7 @@ import { SITE } from '../config/site';
           mediaUploadStatus.textContent = '';
           mediaUploadStatus.classList.add('hidden');
         }
-        switchMediaTab('uploaded');
+        switchMediaTab('albums');
         mediaDialog?.showModal();
       }
 
@@ -2031,7 +2014,6 @@ import { SITE } from '../config/site';
       }
 
       // Media Dialog Events
-      mediaBtn?.addEventListener('click', () => openMediaDialog('manage'));
       mediaDialogClose?.addEventListener('click', () => mediaDialog?.close());
       mediaDialog?.addEventListener('click', (e) => {
         if (e.target === mediaDialog) mediaDialog.close();
