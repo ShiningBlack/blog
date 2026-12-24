@@ -506,17 +506,21 @@ import { SITE } from '../config/site';
         <div class="flex flex-wrap items-center gap-3 text-xs">
           <span class="font-medium text-[var(--heading)]">上传位置：</span>
           <label class="inline-flex items-center gap-1.5 cursor-pointer">
-            <input type="radio" name="media-upload-dest" value="repo" checked class="accent-[var(--link)]" />
-            <span>站点媒体库 (/images/uploads)</span>
+            <input type="radio" name="media-upload-dest" value="r2-media" class="accent-[var(--link)]" />
+            <span>文章图床 (R2，推荐)</span>
           </label>
           <label class="inline-flex items-center gap-1.5 cursor-pointer">
             <input type="radio" name="media-upload-dest" value="r2" class="accent-[var(--link)]" />
             <span>相册图库 (R2)</span>
           </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="media-upload-dest" value="repo" checked class="accent-[var(--link)]" />
+            <span>站点仓库 (/images/uploads)</span>
+          </label>
         </div>
 
         <div id="media-upload-r2-opts" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div>
+          <div id="media-upload-album-wrap">
             <label for="media-upload-album" class="block font-medium text-[var(--heading)] mb-1">目标相册</label>
             <input
               id="media-upload-album"
@@ -1316,6 +1320,21 @@ import { SITE } from '../config/site';
         }
       }
 
+      async function withRetry<T>(fn: () => Promise<T>, retries = 2, delayMs = 800): Promise<T> {
+        let lastErr: unknown;
+        for (let attempt = 0; attempt <= retries; attempt++) {
+          try {
+            return await fn();
+          } catch (err) {
+            lastErr = err;
+            if (attempt < retries) {
+              await new Promise((r) => window.setTimeout(r, delayMs * (attempt + 1)));
+            }
+          }
+        }
+        throw lastErr;
+      }
+
       async function uploadImageToRepo(file: File): Promise<string> {
         showToast('正在压缩并上传图片...');
         const { bytes, ext } = await compressToWebP(file, 1600, 0.82);
@@ -1323,17 +1342,20 @@ import { SITE } from '../config/site';
           .replace(/\.[^.]+$/, '')
           .replace(/[^\u4e00-\u9fa5a-zA-Z0-9_-]+/g, '-')
           .slice(0, 32) || 'img';
-        const fileName = `${Date.now()}-${safeStem}.${ext}`;
+        const rand = Math.random().toString(16).slice(2, 6);
+        const fileName = `${Date.now()}-${rand}-${safeStem}.${ext}`;
         const repoPath = `public/images/uploads/${fileName}`;
 
-        await ghRequest(repoPath, {
-          method: 'PUT',
-          body: JSON.stringify({
-            message: `chore(media): upload ${fileName}`,
-            content: encodeBase64Bytes(bytes),
-            branch: BRANCH,
+        await withRetry(() =>
+          ghRequest(repoPath, {
+            method: 'PUT',
+            body: JSON.stringify({
+              message: `chore(media): upload ${fileName}`,
+              content: encodeBase64Bytes(bytes),
+              branch: BRANCH,
+            }),
           }),
-        });
+        );
 
         showToast('图片上传成功');
         return `/images/uploads/${fileName}`;
@@ -1657,11 +1679,30 @@ import { SITE } from '../config/site';
         };
 
         await Promise.all([
-          putFile(presign.fullPutUrl, fullWebp.bytes, fullWebp.mime),
-          putFile(presign.thumbPutUrl, thumbWebp.bytes, thumbWebp.mime),
+          withRetry(() => putFile(presign.fullPutUrl, fullWebp.bytes, fullWebp.mime)),
+          withRetry(() => putFile(presign.thumbPutUrl, thumbWebp.bytes, thumbWebp.mime)),
         ]);
         markR2Dirty();
         return { url: presign.url, thumbUrl: presign.thumbUrl };
+      }
+
+      async function uploadImageToR2Media(file: File): Promise<string> {
+        const webp = await compressToWebP(file, 1600, 0.82);
+        const presign = (await callGalleryManage({
+          action: 'presign-media',
+          filename: file.name || 'image.webp',
+          contentType: webp.mime,
+        })) as { putUrl: string; url: string };
+
+        await withRetry(async () => {
+          const r = await fetch(presign.putUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': webp.mime },
+            body: new Blob([new Uint8Array(webp.bytes)], { type: webp.mime }),
+          });
+          if (!r.ok) throw new Error(`上传 R2 失败 (${r.status})`);
+        });
+        return presign.url;
       }
 
       // Media Picker Dialog
@@ -1693,6 +1734,7 @@ import { SITE } from '../config/site';
       const mediaAlbumMoreWrap = document.getElementById('media-album-more-wrap');
       const mediaAlbumMoreBtn = document.getElementById('media-album-more-btn');
       const mediaUploadR2Opts = document.getElementById('media-upload-r2-opts');
+      const mediaUploadAlbumWrap = document.getElementById('media-upload-album-wrap');
       const mediaUploadAlbum = document.getElementById('media-upload-album') as HTMLInputElement | null;
       const mediaUploadR2Token = document.getElementById('media-upload-r2-token') as HTMLInputElement | null;
       const mediaUploadDropzone = document.getElementById('media-upload-dropzone');
@@ -1740,13 +1782,32 @@ import { SITE } from '../config/site';
         else if (tab === 'albums') loadMediaAlbums();
       }
 
+      function syncUploadDestUI() {
+        const dest =
+          (document.querySelector('input[name="media-upload-dest"]:checked') as HTMLInputElement | null)?.value ||
+          'repo';
+        const showR2Opts = dest === 'r2' || dest === 'r2-media';
+        mediaUploadR2Opts?.classList.toggle('hidden', !showR2Opts);
+        mediaUploadR2Opts?.classList.toggle('grid', showR2Opts);
+        mediaUploadAlbumWrap?.classList.toggle('hidden', dest !== 'r2');
+        if (dest === 'r2' && r2AlbumsCache.length === 0) loadMediaAlbums(true);
+      }
+
       function openMediaDialog(mode: MediaDialogMode) {
         mediaMode = mode;
         if (mediaDialogTitle) {
           mediaDialogTitle.textContent =
             mode === 'cover' ? '选择封面图' : mode === 'insert' ? '插入图片' : '媒体库管理';
         }
-        if (mediaUploadR2Token) mediaUploadR2Token.value = getGalleryToken();
+        const savedGalleryTok = getGalleryToken();
+        if (mediaUploadR2Token) mediaUploadR2Token.value = savedGalleryTok;
+        const defaultDest = savedGalleryTok ? 'r2-media' : 'repo';
+        const targetRadio = document.querySelector<HTMLInputElement>(
+          `input[name="media-upload-dest"][value="${defaultDest}"]`,
+        );
+        if (targetRadio) targetRadio.checked = true;
+        syncUploadDestUI();
+
         if (mediaUploadStatus) {
           mediaUploadStatus.textContent = '';
           mediaUploadStatus.classList.add('hidden');
@@ -2000,7 +2061,7 @@ import { SITE } from '../config/site';
         if (imgs.length === 0) return;
 
         const dest = (document.querySelector('input[name="media-upload-dest"]:checked') as HTMLInputElement | null)?.value || 'repo';
-        if (dest === 'r2') {
+        if (dest === 'r2' || dest === 'r2-media') {
           const tok = mediaUploadR2Token?.value.trim();
           if (tok) setGalleryToken(tok);
           if (!getGalleryToken()) {
@@ -2015,44 +2076,54 @@ import { SITE } from '../config/site';
           mediaUploadStatus.classList.remove('hidden');
         }
 
-        try {
-          const results: Array<{ url: string; alt: string }> = [];
-          const targetAlbum = mediaUploadAlbum?.value.trim() || '日常';
+        const results: Array<{ url: string; alt: string }> = [];
+        const failedNames: string[] = [];
+        const targetAlbum = mediaUploadAlbum?.value.trim() || '日常';
 
-          for (let i = 0; i < imgs.length; i++) {
-            const f = imgs[i];
-            if (mediaUploadStatus) {
-              mediaUploadStatus.textContent = `正在处理 (${i + 1}/${imgs.length})：${f.name}`;
-            }
-            if (dest === 'r2') {
+        for (let i = 0; i < imgs.length; i++) {
+          const f = imgs[i];
+          if (mediaUploadStatus) {
+            mediaUploadStatus.textContent = `正在处理 (${i + 1}/${imgs.length})：${f.name}`;
+          }
+          try {
+            if (dest === 'r2-media') {
+              const url = await uploadImageToR2Media(f);
+              results.push({ url, alt: f.name.replace(/\.[^.]+$/, '') });
+            } else if (dest === 'r2') {
               const res = await uploadImageToR2(f, targetAlbum);
               results.push({ url: res.url, alt: f.name.replace(/\.[^.]+$/, '') });
             } else {
               const url = await uploadImageToRepo(f);
               results.push({ url, alt: f.name.replace(/\.[^.]+$/, '') });
             }
+          } catch {
+            failedNames.push(f.name);
           }
+        }
 
-          repoMediaCache = [];
-          if (dest === 'r2') r2AlbumsCache = [];
-          if (mediaUploadStatus) mediaUploadStatus.textContent = '上传完成';
+        if (dest === 'repo') repoMediaCache = [];
+        if (dest === 'r2') r2AlbumsCache = [];
 
-          if (mediaMode === 'cover' && results[0]) {
+        if (results.length > 0) {
+          if (mediaMode === 'cover') {
             applySelectedMedia(results[0].url, results[0].alt);
           } else if (mediaMode === 'insert') {
             const md = results.map((r) => `![${r.alt}](${r.url})`).join('\n');
             insertAtCursor(`${md}\n`, '');
-            mediaDialog?.close();
-            showToast(`已插入 ${results.length} 张图片`);
-          } else {
-            showToast(`已上传 ${results.length} 张图片`);
+            if (failedNames.length === 0) mediaDialog?.close();
+          }
+        }
+
+        if (failedNames.length > 0) {
+          const msg = `成功 ${results.length} 张，失败 ${failedNames.length} 张（${failedNames.join('、')}）`;
+          if (mediaUploadStatus) mediaUploadStatus.textContent = msg;
+          showToast(msg);
+        } else if (results.length > 0) {
+          if (mediaUploadStatus) mediaUploadStatus.textContent = '全部上传完成';
+          showToast(`已成功上传 ${results.length} 张图片`);
+          if (mediaMode === 'manage') {
             switchMediaTab(dest === 'r2' ? 'albums' : 'uploaded');
           }
-        } catch (err) {
-          if (mediaUploadStatus) {
-            mediaUploadStatus.textContent = err instanceof Error ? err.message : '上传失败';
-          }
-          showToast(err instanceof Error ? err.message : '上传失败');
         }
       }
 
@@ -2082,12 +2153,7 @@ import { SITE } from '../config/site';
       });
 
       document.querySelectorAll<HTMLInputElement>('input[name="media-upload-dest"]').forEach((radio) => {
-        radio.addEventListener('change', () => {
-          const isR2 = radio.value === 'r2' && radio.checked;
-          mediaUploadR2Opts?.classList.toggle('hidden', !isR2);
-          mediaUploadR2Opts?.classList.toggle('grid', isR2);
-          if (isR2 && r2AlbumsCache.length === 0) loadMediaAlbums(true);
-        });
+        radio.addEventListener('change', syncUploadDestUI);
       });
 
       mediaUploadDropzone?.addEventListener('click', () => mediaUploadFileInput?.click());
@@ -2123,6 +2189,16 @@ import { SITE } from '../config/site';
       });
 
       // Paste / Drop image in editor + Tab indent
+      async function uploadQuickImage(file: File): Promise<string> {
+        if (getGalleryToken()) {
+          showToast('正在上传图片到 R2...');
+          const url = await uploadImageToR2Media(file);
+          showToast('图片上传成功');
+          return url;
+        }
+        return uploadImageToRepo(file);
+      }
+
       bodyTextarea?.addEventListener('paste', async (e) => {
         const items = Array.from(e.clipboardData?.items || []);
         const imgItem = items.find((it) => it.type.startsWith('image/'));
@@ -2131,7 +2207,7 @@ import { SITE } from '../config/site';
         if (!file) return;
         e.preventDefault();
         try {
-          const url = await uploadImageToRepo(file);
+          const url = await uploadQuickImage(file);
           insertAtCursor(`![图片](${url})`, '');
         } catch (err) {
           showToast(err instanceof Error ? err.message : '粘贴图片上传失败');
@@ -2143,7 +2219,7 @@ import { SITE } from '../config/site';
         if (!file) return;
         e.preventDefault();
         try {
-          const url = await uploadImageToRepo(file);
+          const url = await uploadQuickImage(file);
           insertAtCursor(`![图片](${url})`, '');
         } catch (err) {
           showToast(err instanceof Error ? err.message : '拖拽图片上传失败');

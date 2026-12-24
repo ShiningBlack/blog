@@ -255,6 +255,82 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
           document.addEventListener('astro:page-load', finishProgress);
         }
 
+        const retryWin = window as Window & { __sbImgRetryBound?: boolean };
+        if (!retryWin.__sbImgRetryBound) {
+          retryWin.__sbImgRetryBound = true;
+          const IMG_SELECTOR = '.prose img, .prose-moment img, .moment-gallery img, img[data-zoomable]';
+
+          const withCacheBust = (baseSrc: string, tag: string | number) => {
+            try {
+              const u = new URL(baseSrc, window.location.href);
+              u.searchParams.set('_r', String(tag));
+              return u.toString();
+            } catch {
+              const sep = baseSrc.includes('?') ? '&' : '?';
+              return `${baseSrc}${sep}_r=${tag}`;
+            }
+          };
+
+          document.addEventListener(
+            'load',
+            (e) => {
+              const img = e.target;
+              if (!(img instanceof HTMLImageElement) || !img.matches(IMG_SELECTOR)) return;
+              img.classList.remove('hidden');
+              const next = img.nextElementSibling;
+              if (next && next.classList.contains('img-retry-fallback')) {
+                next.remove();
+              }
+            },
+            true,
+          );
+
+          document.addEventListener(
+            'error',
+            (e) => {
+              const img = e.target;
+              if (!(img instanceof HTMLImageElement) || !img.matches(IMG_SELECTOR)) return;
+              const currentSrc = img.getAttribute('src') || '';
+              if (!currentSrc || currentSrc.startsWith('data:')) return;
+
+              if (!img.dataset.origSrc) {
+                img.dataset.origSrc = currentSrc;
+              }
+              const attempt = Number(img.dataset.retryCount || '0');
+              if (attempt < 2) {
+                const nextAttempt = attempt + 1;
+                img.dataset.retryCount = String(nextAttempt);
+                const delay = nextAttempt === 1 ? 1000 : 2500;
+                const orig = img.dataset.origSrc;
+                window.setTimeout(() => {
+                  if (img.isConnected) {
+                    img.src = withCacheBust(orig, nextAttempt);
+                  }
+                }, delay);
+                return;
+              }
+
+              img.classList.add('hidden');
+              const existing = img.nextElementSibling;
+              if (existing && existing.classList.contains('img-retry-fallback')) return;
+
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className =
+                'img-retry-fallback my-2 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-1.5 text-xs text-[var(--muted)] transition hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer';
+              btn.textContent = '图片加载失败，点击重试';
+              btn.addEventListener('click', () => {
+                btn.remove();
+                img.dataset.retryCount = '0';
+                img.classList.remove('hidden');
+                img.src = withCacheBust(img.dataset.origSrc || currentSrc, Date.now());
+              });
+              img.insertAdjacentElement('afterend', btn);
+            },
+            true,
+          );
+        }
+
         const blocks = document.querySelectorAll<HTMLPreElement>('.prose pre');
         blocks.forEach((pre) => {
           if (pre.querySelector('.code-copy-btn')) return;

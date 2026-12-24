@@ -159,6 +159,52 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
   }
 
+  if (action === 'presign-media') {
+    const rawFile = sanitizeSegment(
+      typeof body.filename === 'string' ? body.filename : '',
+      'image.webp',
+    );
+    const contentType =
+      typeof body.contentType === 'string' && body.contentType.startsWith('image/')
+        ? body.contentType
+        : 'image/webp';
+
+    const extMatch = rawFile.match(SAFE_EXT_RE);
+    const stem = rawFile.replace(/\.[^.]+$/, '') || 'image';
+    const ext = contentType === 'image/webp' ? '.webp' : (extMatch ? extMatch[0].toLowerCase() : '.webp');
+    const finalFile = `${stem}${ext}`;
+
+    const now = new Date();
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const uniqueName = `${Date.now()}-${crypto.randomBytes(2).toString('hex')}-${finalFile}`;
+    const key = `media/${ym}/${uniqueName}`;
+    const cacheControl = 'public, max-age=31536000, immutable';
+
+    try {
+      const putUrl = await getSignedUrl(
+        client,
+        new PutObjectCommand({
+          Bucket: cfg.bucketName,
+          Key: key,
+          ContentType: contentType,
+          CacheControl: cacheControl,
+        }),
+        { expiresIn: 300 },
+      );
+
+      return res.status(200).json({
+        key,
+        putUrl,
+        url: `${cfg.publicUrl}/${encodeKeyPath(key)}`,
+      });
+    } catch (err) {
+      console.error('Presign media error:', err);
+      return res.status(500).json({
+        error: err instanceof Error ? err.message : 'Failed to generate media upload URL.',
+      });
+    }
+  }
+
   if (action === 'delete') {
     const key = typeof body.key === 'string' ? body.key : '';
     if (!key || !key.startsWith('albums/') || key.includes('..')) {
