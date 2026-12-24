@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import { X } from 'lucide-astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../config/site';
 
@@ -7,37 +8,78 @@ const friends = (await getCollection('friends')).sort((a, b) => a.data.order - b
 ---
 
 <BaseLayout title={`友链 | ${SITE.title}`} description="志同道合的朋友们与优质站点">
-  <header class="pb-7 border-b border-[var(--line)]">
-    <h1 class="font-serif-title text-[clamp(26px,2vw,32px)] font-bold tracking-tight text-[var(--heading)]">
-      友链
-    </h1>
-    <p class="mt-2 text-sm text-[var(--muted)]">
-      海内存知己，天涯若比邻{friends.length > 0 ? `（共 ${friends.length} 位朋友）` : ''}
-    </p>
+  <header class="pb-7 border-b border-[var(--line)] flex items-end justify-between gap-4">
+    <div>
+      <h1 class="font-serif-title text-[clamp(26px,2vw,32px)] font-bold tracking-tight text-[var(--heading)]">
+        友链
+      </h1>
+      <p class="mt-2 text-sm text-[var(--muted)]">
+        海内存知己，天涯若比邻{friends.length > 0 ? `（共 ${friends.length} 位朋友）` : ''}
+      </p>
+    </div>
+
+    <button
+      type="button"
+      id="friend-add-btn"
+      class="admin-only inline-flex shrink-0 items-center rounded-full border border-[var(--line)] bg-[var(--card-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--heading)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+    >
+      + 新增友链
+    </button>
   </header>
 
   {
     friends.length > 0 ? (
       <ul class="mt-2 divide-y divide-[var(--line)]">
-        {friends.map((friend, idx) => (
-          <li class="py-5">
-            <div class="flex items-baseline justify-between gap-4">
-              <div class="flex items-center gap-2.5">
-                <span class={`facet-marker facet-${idx % 5}`} aria-hidden="true" />
-                <a
-                  href={friend.data.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="font-serif-title text-lg font-bold text-[var(--heading)] hover:text-[var(--link)] transition-colors"
-                >
-                  {friend.data.name}
-                </a>
+        {friends.map((friend, idx) => {
+          const filePath = (friend.filePath || `src/content/friends/${friend.id}.json`).replace(/\\/g, '/');
+          const payload = JSON.stringify({
+            filePath,
+            name: friend.data.name,
+            description: friend.data.description,
+            url: friend.data.url,
+            category: friend.data.category,
+            order: friend.data.order,
+          });
+
+          return (
+            <li class="py-5">
+              <div class="flex items-baseline justify-between gap-4">
+                <div class="flex items-center gap-2.5">
+                  <span class={`facet-marker facet-${idx % 5}`} aria-hidden="true" />
+                  <a
+                    href={friend.data.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-serif-title text-lg font-bold text-[var(--heading)] hover:text-[var(--link)] transition-colors"
+                  >
+                    {friend.data.name}
+                  </a>
+                </div>
+                <div class="flex items-center gap-3 shrink-0 text-xs text-[var(--muted)]">
+                  <span>{friend.data.category}</span>
+                  <div class="admin-only inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      data-friend-edit={payload}
+                      class="hover:text-[var(--link)] transition-colors cursor-pointer"
+                    >
+                      编辑
+                    </button>
+                    <button
+                      type="button"
+                      data-admin-delete-path={filePath}
+                      data-admin-delete-title={friend.data.name}
+                      class="hover:text-red-500 transition-colors cursor-pointer"
+                    >
+                      删除
+                    </button>
+                  </div>
+                </div>
               </div>
-              <span class="shrink-0 text-xs text-[var(--muted)]">{friend.data.category}</span>
-            </div>
-            <p class="mt-1.5 text-sm text-[var(--muted)]">{friend.data.description}</p>
-          </li>
-        ))}
+              <p class="mt-1.5 text-sm text-[var(--muted)]">{friend.data.description}</p>
+            </li>
+          );
+        })}
       </ul>
     ) : (
       <p class="py-8 text-sm text-[var(--muted)]">暂无友链，虚位以待。</p>
@@ -49,4 +91,205 @@ const friends = (await getCollection('friends')).sort((a, b) => a.data.order - b
     <a href={`mailto:${SITE.email}`} class="text-[var(--link)] hover:underline mx-1">{SITE.email}</a>
     或在 <a href="/about" class="text-[var(--link)] hover:underline">关于页面</a> 留言。
   </div>
+
+  <dialog
+    id="friend-edit-dialog"
+    aria-label="编辑友链"
+    class="m-auto w-[min(94vw,26rem)] rounded-2xl border border-[var(--line)] bg-[var(--card-bg)] p-0 text-[var(--text)] shadow-2xl backdrop:bg-black/45"
+  >
+    <div class="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
+      <h2 id="fr-dialog-title" class="font-serif-title text-base font-bold text-[var(--heading)]">新增友链</h2>
+      <button
+        type="button"
+        id="fr-dialog-close"
+        aria-label="关闭"
+        class="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--field-bg)] hover:text-[var(--link)] cursor-pointer"
+      >
+        <X class="h-4 w-4" />
+      </button>
+    </div>
+
+    <form id="fr-form" class="p-5 space-y-3.5 text-xs">
+      <input id="fr-filepath" type="hidden" />
+      <div>
+        <label for="fr-name" class="block font-medium text-[var(--heading)] mb-1">站点名称</label>
+        <input id="fr-name" type="text" required class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+      </div>
+      <div>
+        <label for="fr-url" class="block font-medium text-[var(--heading)] mb-1">站点地址</label>
+        <input id="fr-url" type="url" required placeholder="https://..." class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+      </div>
+      <div>
+        <label for="fr-desc" class="block font-medium text-[var(--heading)] mb-1">一句话简介</label>
+        <textarea id="fr-desc" rows="2" required class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="fr-category" class="block font-medium text-[var(--heading)] mb-1">分类</label>
+          <select id="fr-category" class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none">
+            <option value="个人博主">个人博主</option>
+            <option value="技术社区">技术社区</option>
+            <option value="工具资源">工具资源</option>
+          </select>
+        </div>
+        <div>
+          <label for="fr-order" class="block font-medium text-[var(--heading)] mb-1">排序权重</label>
+          <input id="fr-order" type="number" value="10" class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+        </div>
+      </div>
+      <p id="fr-error" class="hidden text-red-500"></p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="fr-cancel" class="rounded-lg border border-[var(--line)] px-3.5 py-1.5 text-[var(--muted)] hover:text-[var(--heading)] cursor-pointer">取消</button>
+        <button type="submit" id="fr-submit" class="rounded-lg bg-[var(--link)] px-4 py-1.5 font-medium text-white hover:bg-[var(--focus)] disabled:opacity-50 cursor-pointer">保存</button>
+      </div>
+    </form>
+  </dialog>
 </BaseLayout>
+
+<script>
+  const REPO = 'ShiningBlack/blog';
+  const BRANCH = 'main';
+  const TOKEN_KEY = 'sb-write-gh-token';
+
+  function encodeB64Utf8(str: string): string {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function initFriendsManager() {
+    const dialog = document.getElementById('friend-edit-dialog') as HTMLDialogElement | null;
+    if (!dialog || dialog.dataset.bound) return;
+    dialog.dataset.bound = '1';
+
+    const addBtn = document.getElementById('friend-add-btn');
+    const closeBtn = document.getElementById('fr-dialog-close');
+    const cancelBtn = document.getElementById('fr-cancel');
+    const form = document.getElementById('fr-form') as HTMLFormElement | null;
+    const dialogTitle = document.getElementById('fr-dialog-title');
+    const filePathInput = document.getElementById('fr-filepath') as HTMLInputElement | null;
+    const nameInput = document.getElementById('fr-name') as HTMLInputElement | null;
+    const urlInput = document.getElementById('fr-url') as HTMLInputElement | null;
+    const descInput = document.getElementById('fr-desc') as HTMLTextAreaElement | null;
+    const catInput = document.getElementById('fr-category') as HTMLSelectElement | null;
+    const orderInput = document.getElementById('fr-order') as HTMLInputElement | null;
+    const errorEl = document.getElementById('fr-error');
+    const submitBtn = document.getElementById('fr-submit') as HTMLButtonElement | null;
+
+    const openDialog = (data?: {
+      filePath?: string;
+      name?: string;
+      url?: string;
+      description?: string;
+      category?: string;
+      order?: number;
+    }) => {
+      if (errorEl) errorEl.classList.add('hidden');
+      if (dialogTitle) dialogTitle.textContent = data?.filePath ? '编辑友链' : '新增友链';
+      if (filePathInput) filePathInput.value = data?.filePath || '';
+      if (nameInput) nameInput.value = data?.name || '';
+      if (urlInput) urlInput.value = data?.url || '';
+      if (descInput) descInput.value = data?.description || '';
+      if (catInput) catInput.value = data?.category || '个人博主';
+      if (orderInput) orderInput.value = String(data?.order ?? 10);
+      dialog.showModal();
+    };
+
+    addBtn?.addEventListener('click', () => openDialog());
+    closeBtn?.addEventListener('click', () => dialog.close());
+    cancelBtn?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+
+    document.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-friend-edit]');
+      if (!btn) return;
+      try {
+        openDialog(JSON.parse(btn.dataset.friendEdit || '{}'));
+      } catch {}
+    });
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = localStorage.getItem(TOKEN_KEY) || '';
+      if (!token) return;
+
+      const name = (nameInput?.value || '').trim();
+      const url = (urlInput?.value || '').trim();
+      const description = (descInput?.value || '').trim();
+      if (!name || !url || !description) return;
+
+      const slug = name
+        .toLowerCase()
+        .replace(/[^\u4e00-\u9fa5a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 48);
+      const targetPath =
+        filePathInput?.value.trim() || `src/content/friends/${slug || `friend-${Date.now()}`}.json`;
+
+      const payload = {
+        name,
+        description,
+        url,
+        category: catInput?.value || '个人博主',
+        order: Number(orderInput?.value || '10') || 10,
+      };
+
+      if (submitBtn) submitBtn.disabled = true;
+      if (errorEl) errorEl.classList.add('hidden');
+
+      try {
+        let sha: string | undefined;
+        const getRes = await fetch(`https://api.github.com/repos/${REPO}/contents/${targetPath}?ref=${BRANCH}`, {
+          headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` },
+        });
+        if (getRes.ok) {
+          const info = (await getRes.json()) as { sha?: string };
+          sha = info.sha;
+        }
+
+        const putRes = await fetch(`https://api.github.com/repos/${REPO}/contents/${targetPath}`, {
+          method: 'PUT',
+          headers: {
+            Accept: 'application/vnd.github+json',
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            message: `${sha ? 'chore' : 'feat'}(friends): save ${name}`,
+            content: encodeB64Utf8(JSON.stringify(payload, null, 2)),
+            sha,
+            branch: BRANCH,
+          }),
+        });
+        if (!putRes.ok) throw new Error('保存友链失败');
+
+        dialog.close();
+        const toast = document.getElementById('site-admin-toast');
+        if (toast) {
+          toast.textContent = '已保存，约 30 秒构建生效';
+          toast.classList.remove('opacity-0', 'translate-y-4');
+          toast.classList.add('opacity-100', 'translate-y-0');
+          window.setTimeout(() => {
+            toast.classList.add('opacity-0', 'translate-y-4');
+            toast.classList.remove('opacity-100', 'translate-y-0');
+          }, 2600);
+        }
+      } catch (err) {
+        if (errorEl) {
+          errorEl.textContent = err instanceof Error ? err.message : '保存失败';
+          errorEl.classList.remove('hidden');
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
+
+  document.addEventListener('astro:page-load', initFriendsManager);
+</script>

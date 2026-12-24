@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import { X } from 'lucide-astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../config/site';
 
@@ -7,59 +8,318 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
 ---
 
 <BaseLayout title={`项目 | ${SITE.title}`} description="个人开源项目与作品展示">
-  <header class="pb-7 border-b border-[var(--line)]">
-    <h1 class="font-serif-title text-[clamp(26px,2vw,32px)] font-bold tracking-tight text-[var(--heading)]">
-      项目
-    </h1>
-    <p class="mt-2 text-sm text-[var(--muted)]">一些个人维护的工具与开源作品</p>
+  <header class="pb-7 border-b border-[var(--line)] flex items-end justify-between gap-4">
+    <div>
+      <h1 class="font-serif-title text-[clamp(26px,2vw,32px)] font-bold tracking-tight text-[var(--heading)]">
+        项目
+      </h1>
+      <p class="mt-2 text-sm text-[var(--muted)]">一些个人维护的工具与开源作品</p>
+    </div>
+
+    <button
+      type="button"
+      id="project-add-btn"
+      class="admin-only inline-flex shrink-0 items-center rounded-full border border-[var(--line)] bg-[var(--card-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--heading)] transition-colors hover:border-[var(--link)] hover:text-[var(--link)] cursor-pointer"
+    >
+      + 新增项目
+    </button>
   </header>
 
   <ul class="mt-2 divide-y divide-[var(--line)]">
     {
-      projects.map((project, idx) => (
-        <li class="py-6">
-          <div class="flex items-baseline justify-between gap-4">
-            <div class="flex items-center gap-2.5">
-              <span class={`facet-marker facet-${idx % 5}`} aria-hidden="true" />
-              <h2 class="font-serif-title text-xl font-bold text-[var(--heading)]">
-                {project.data.title}
-              </h2>
-            </div>
-            <div class="flex items-center gap-4 shrink-0 text-xs font-medium">
-              {project.data.url && (
-                <a
-                  href={project.data.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-[var(--link)] hover:underline"
-                >
-                  访问 ↗
-                </a>
-              )}
-              {project.data.repo && (
-                <a
-                  href={project.data.repo}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-[var(--link)] hover:underline"
-                >
-                  GitHub ↗
-                </a>
-              )}
-            </div>
-          </div>
+      projects.map((project, idx) => {
+        const filePath = (project.filePath || `src/content/projects/${project.id}.json`).replace(/\\/g, '/');
+        const payload = JSON.stringify({
+          filePath,
+          title: project.data.title,
+          description: project.data.description,
+          url: project.data.url || '',
+          repo: project.data.repo || '',
+          tech: project.data.tech,
+          featured: project.data.featured,
+          order: project.data.order,
+        });
 
-          <p class="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-            {project.data.description}
-          </p>
+        return (
+          <li class="py-6">
+            <div class="flex items-baseline justify-between gap-4">
+              <div class="flex items-center gap-2.5">
+                <span class={`facet-marker facet-${idx % 5}`} aria-hidden="true" />
+                <h2 class="font-serif-title text-xl font-bold text-[var(--heading)]">
+                  {project.data.title}
+                </h2>
+              </div>
+              <div class="flex items-center gap-4 shrink-0 text-xs font-medium">
+                {project.data.url && (
+                  <a
+                    href={project.data.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-[var(--link)] hover:underline"
+                  >
+                    访问 ↗
+                  </a>
+                )}
+                {project.data.repo && (
+                  <a
+                    href={project.data.repo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-[var(--link)] hover:underline"
+                  >
+                    GitHub ↗
+                  </a>
+                )}
+                <div class="admin-only inline-flex items-center gap-2.5 font-normal text-[var(--muted)]">
+                  <button
+                    type="button"
+                    data-project-edit={payload}
+                    class="hover:text-[var(--link)] transition-colors cursor-pointer"
+                  >
+                    编辑
+                  </button>
+                  <button
+                    type="button"
+                    data-admin-delete-path={filePath}
+                    data-admin-delete-title={project.data.title}
+                    class="hover:text-red-500 transition-colors cursor-pointer"
+                  >
+                    删除
+                  </button>
+                </div>
+              </div>
+            </div>
 
-          {project.data.tech.length > 0 && (
-            <p class="mt-2.5 font-mono text-xs text-[var(--muted)] opacity-80">
-              {project.data.tech.join(' · ')}
+            <p class="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+              {project.data.description}
             </p>
-          )}
-        </li>
-      ))
+
+            {project.data.tech.length > 0 && (
+              <p class="mt-2.5 font-mono text-xs text-[var(--muted)] opacity-80">
+                {project.data.tech.join(' · ')}
+              </p>
+            )}
+          </li>
+        );
+      })
     }
   </ul>
+
+  <dialog
+    id="project-edit-dialog"
+    aria-label="编辑项目"
+    class="m-auto w-[min(94vw,28rem)] rounded-2xl border border-[var(--line)] bg-[var(--card-bg)] p-0 text-[var(--text)] shadow-2xl backdrop:bg-black/45"
+  >
+    <div class="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
+      <h2 id="proj-dialog-title" class="font-serif-title text-base font-bold text-[var(--heading)]">新增项目</h2>
+      <button
+        type="button"
+        id="proj-dialog-close"
+        aria-label="关闭"
+        class="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--field-bg)] hover:text-[var(--link)] cursor-pointer"
+      >
+        <X class="h-4 w-4" />
+      </button>
+    </div>
+
+    <form id="proj-form" class="p-5 space-y-3.5 text-xs">
+      <input id="proj-filepath" type="hidden" />
+      <div>
+        <label for="proj-title" class="block font-medium text-[var(--heading)] mb-1">项目名称</label>
+        <input id="proj-title" type="text" required class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+      </div>
+      <div>
+        <label for="proj-desc" class="block font-medium text-[var(--heading)] mb-1">一句话简介</label>
+        <textarea id="proj-desc" rows="2" required class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"></textarea>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="proj-url" class="block font-medium text-[var(--heading)] mb-1">在线地址</label>
+          <input id="proj-url" type="url" placeholder="https://..." class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+        </div>
+        <div>
+          <label for="proj-repo" class="block font-medium text-[var(--heading)] mb-1">GitHub 仓库</label>
+          <input id="proj-repo" type="url" placeholder="https://github.com/..." class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+        </div>
+      </div>
+      <div>
+        <label for="proj-tech" class="block font-medium text-[var(--heading)] mb-1">技术栈（逗号分隔）</label>
+        <input id="proj-tech" type="text" placeholder="Astro, TypeScript, Tailwind CSS" class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+      </div>
+      <div class="flex items-center justify-between pt-1">
+        <label class="inline-flex items-center gap-2 cursor-pointer">
+          <input id="proj-featured" type="checkbox" checked class="accent-[var(--link)] h-4 w-4" />
+          <span class="text-[var(--heading)]">首页精选</span>
+        </label>
+        <div class="flex items-center gap-2">
+          <label for="proj-order" class="text-[var(--muted)]">排序权重</label>
+          <input id="proj-order" type="number" value="10" class="w-16 rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-2 py-1 text-center text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none" />
+        </div>
+      </div>
+      <p id="proj-error" class="hidden text-red-500"></p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="proj-cancel" class="rounded-lg border border-[var(--line)] px-3.5 py-1.5 text-[var(--muted)] hover:text-[var(--heading)] cursor-pointer">取消</button>
+        <button type="submit" id="proj-submit" class="rounded-lg bg-[var(--link)] px-4 py-1.5 font-medium text-white hover:bg-[var(--focus)] disabled:opacity-50 cursor-pointer">保存</button>
+      </div>
+    </form>
+  </dialog>
 </BaseLayout>
+
+<script>
+  const REPO = 'ShiningBlack/blog';
+  const BRANCH = 'main';
+  const TOKEN_KEY = 'sb-write-gh-token';
+
+  function encodeB64Utf8(str: string): string {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function initProjectsManager() {
+    const dialog = document.getElementById('project-edit-dialog') as HTMLDialogElement | null;
+    if (!dialog || dialog.dataset.bound) return;
+    dialog.dataset.bound = '1';
+
+    const addBtn = document.getElementById('project-add-btn');
+    const closeBtn = document.getElementById('proj-dialog-close');
+    const cancelBtn = document.getElementById('proj-cancel');
+    const form = document.getElementById('proj-form') as HTMLFormElement | null;
+    const dialogTitle = document.getElementById('proj-dialog-title');
+    const filePathInput = document.getElementById('proj-filepath') as HTMLInputElement | null;
+    const titleInput = document.getElementById('proj-title') as HTMLInputElement | null;
+    const descInput = document.getElementById('proj-desc') as HTMLTextAreaElement | null;
+    const urlInput = document.getElementById('proj-url') as HTMLInputElement | null;
+    const repoInput = document.getElementById('proj-repo') as HTMLInputElement | null;
+    const techInput = document.getElementById('proj-tech') as HTMLInputElement | null;
+    const featuredInput = document.getElementById('proj-featured') as HTMLInputElement | null;
+    const orderInput = document.getElementById('proj-order') as HTMLInputElement | null;
+    const errorEl = document.getElementById('proj-error');
+    const submitBtn = document.getElementById('proj-submit') as HTMLButtonElement | null;
+
+    const openDialog = (data?: {
+      filePath?: string;
+      title?: string;
+      description?: string;
+      url?: string;
+      repo?: string;
+      tech?: string[];
+      featured?: boolean;
+      order?: number;
+    }) => {
+      if (errorEl) errorEl.classList.add('hidden');
+      if (dialogTitle) dialogTitle.textContent = data?.filePath ? '编辑项目' : '新增项目';
+      if (filePathInput) filePathInput.value = data?.filePath || '';
+      if (titleInput) titleInput.value = data?.title || '';
+      if (descInput) descInput.value = data?.description || '';
+      if (urlInput) urlInput.value = data?.url || '';
+      if (repoInput) repoInput.value = data?.repo || '';
+      if (techInput) techInput.value = Array.isArray(data?.tech) ? data.tech.join(', ') : '';
+      if (featuredInput) featuredInput.checked = data?.featured ?? true;
+      if (orderInput) orderInput.value = String(data?.order ?? 10);
+      dialog.showModal();
+    };
+
+    addBtn?.addEventListener('click', () => openDialog());
+    closeBtn?.addEventListener('click', () => dialog.close());
+    cancelBtn?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+
+    document.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-project-edit]');
+      if (!btn) return;
+      try {
+        const parsed = JSON.parse(btn.dataset.projectEdit || '{}');
+        openDialog(parsed);
+      } catch {}
+    });
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = localStorage.getItem(TOKEN_KEY) || '';
+      if (!token) return;
+
+      const title = (titleInput?.value || '').trim();
+      const description = (descInput?.value || '').trim();
+      if (!title || !description) return;
+
+      const slug = title
+        .toLowerCase()
+        .replace(/[^\u4e00-\u9fa5a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 48);
+      const targetPath =
+        filePathInput?.value.trim() || `src/content/projects/${slug || `project-${Date.now()}`}.json`;
+
+      const payload: Record<string, unknown> = {
+        title,
+        description,
+        tech: (techInput?.value || '')
+          .split(/[,，]/)
+          .map((s) => s.trim())
+          .filter(Boolean),
+        featured: Boolean(featuredInput?.checked),
+        order: Number(orderInput?.value || '10') || 10,
+      };
+      if (urlInput?.value.trim()) payload.url = urlInput.value.trim();
+      if (repoInput?.value.trim()) payload.repo = repoInput.value.trim();
+
+      if (submitBtn) submitBtn.disabled = true;
+      if (errorEl) errorEl.classList.add('hidden');
+
+      try {
+        let sha: string | undefined;
+        const getRes = await fetch(`https://api.github.com/repos/${REPO}/contents/${targetPath}?ref=${BRANCH}`, {
+          headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` },
+        });
+        if (getRes.ok) {
+          const info = (await getRes.json()) as { sha?: string };
+          sha = info.sha;
+        }
+
+        const putRes = await fetch(`https://api.github.com/repos/${REPO}/contents/${targetPath}`, {
+          method: 'PUT',
+          headers: {
+            Accept: 'application/vnd.github+json',
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            message: `${sha ? 'chore' : 'feat'}(projects): save ${title}`,
+            content: encodeB64Utf8(JSON.stringify(payload, null, 2)),
+            sha,
+            branch: BRANCH,
+          }),
+        });
+        if (!putRes.ok) throw new Error('保存项目失败');
+
+        dialog.close();
+        const toast = document.getElementById('site-admin-toast');
+        if (toast) {
+          toast.textContent = '已保存，约 30 秒构建生效';
+          toast.classList.remove('opacity-0', 'translate-y-4');
+          toast.classList.add('opacity-100', 'translate-y-0');
+          window.setTimeout(() => {
+            toast.classList.add('opacity-0', 'translate-y-4');
+            toast.classList.remove('opacity-100', 'translate-y-0');
+          }, 2600);
+        }
+      } catch (err) {
+        if (errorEl) {
+          errorEl.textContent = err instanceof Error ? err.message : '保存失败';
+          errorEl.classList.remove('hidden');
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
+
+  document.addEventListener('astro:page-load', initProjectsManager);
+</script>

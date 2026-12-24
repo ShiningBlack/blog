@@ -15,10 +15,17 @@ const Content = rendered?.Content;
   layout="reading"
 >
   <article>
-    <header class="pb-7 border-b border-[var(--line)]">
+    <header class="pb-7 border-b border-[var(--line)] flex items-end justify-between gap-4">
       <h1 class="font-serif-title text-[clamp(26px,2.1vw,34px)] font-bold tracking-tight text-[var(--heading)]">
         {aboutEntry?.data.title ?? '关于我'}
       </h1>
+      <a
+        href="/write?edit=src%2Fcontent%2Fpages%2Fabout.md"
+        data-astro-prefetch="false"
+        class="admin-only text-xs text-[var(--muted)] hover:text-[var(--link)] transition-colors"
+      >
+        编辑
+      </a>
     </header>
     <div class="prose mt-8 max-w-none">
       {Content ? <Content /> : <p>内容加载中，请在后台编辑 About 页面。</p>}

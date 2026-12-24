@@ -874,6 +874,15 @@ import { SITE } from '../config/site';
 
         const lines: string[] = ['---'];
 
+        if (currentPath?.startsWith('src/content/pages/')) {
+          const title = titleInput?.value.trim() || '关于我';
+          const desc = propDescription?.value.trim() || '';
+          lines.push(`title: ${yamlStr(title)}`);
+          if (desc) lines.push(`description: ${yamlStr(desc)}`);
+          lines.push('---');
+          return `${lines.join('\n')}\n\n${bodyTextarea?.value || ''}`;
+        }
+
         if (col === 'moments') {
           lines.push(`pubDate: ${pubDate}`);
           if (tags.length > 0) {

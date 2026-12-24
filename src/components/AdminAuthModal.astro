@@ -338,6 +338,8 @@ import { SITE } from '../config/site';
       { key: 'blog', label: '文章' },
       { key: 'moments', label: '随记' },
       { key: 'digests', label: '文摘' },
+      { key: 'projects', label: '项目' },
+      { key: 'friends', label: '友链' },
     ];
 
     const entries: Array<{ col: string; label: string; name: string; path: string; sha: string }> = [];
@@ -352,7 +354,7 @@ import { SITE } from '../config/site';
           type: string;
         }>;
         items
-          .filter((i) => i.type === 'file' && i.name.endsWith('.md'))
+          .filter((i) => i.type === 'file' && /\.(md|json)$/i.test(i.name))
           .forEach((i) => entries.push({ col: c.key, label: c.label, name: i.name, path: i.path, sha: i.sha }));
       } catch {}
     }
@@ -375,7 +377,7 @@ import { SITE } from '../config/site';
       badge.textContent = item.label;
       const title = document.createElement('span');
       title.className = 'truncate font-medium text-[var(--heading)]';
-      title.textContent = item.name.replace(/\.md$/, '');
+      title.textContent = item.name.replace(/\.(md|json)$/i, '');
       left.append(badge, title);
 
       const actions = document.createElement('div');
@@ -582,7 +584,7 @@ import { SITE } from '../config/site';
             restoreBtn.disabled = true;
             restoreBtn.textContent = '恢复中...';
             await moveGitHubFile(trashPath, origPath, `chore(trash): undo ${origPath.split('/').pop()}`);
-            restoreBtn.closest('article')?.classList.remove('opacity-55');
+            restoreBtn.closest('article, li')?.classList.remove('opacity-55');
             delete restoreBtn.dataset.adminRestoreTrash;
             delete restoreBtn.dataset.adminRestoreOrig;
             restoreBtn.dataset.adminDeletePath = origPath;
@@ -617,7 +619,7 @@ import { SITE } from '../config/site';
         try {
           target.disabled = true;
           await moveGitHubFile(path, trashPath, `chore(trash): soft delete ${path.split('/').pop()}`);
-          target.closest('article')?.classList.add('opacity-55');
+          target.closest('article, li')?.classList.add('opacity-55');
           delete target.dataset.adminDeletePath;
           target.dataset.adminRestoreTrash = trashPath;
           target.dataset.adminRestoreOrig = path;
