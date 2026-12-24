@@ -205,6 +205,65 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
   }
 
+  if (action === 'list-media') {
+    try {
+      const items: Array<{ key: string; name: string; url: string; lastModified: string; size: number }> = [];
+      let continuationToken: string | undefined;
+      do {
+        const res = await client.send(
+          new ListObjectsV2Command({
+            Bucket: cfg.bucketName,
+            Prefix: 'media/',
+            ContinuationToken: continuationToken,
+            MaxKeys: 1000,
+          }),
+        );
+        if (res.Contents) {
+          for (const obj of res.Contents) {
+            if (!obj.Key || (obj.Size ?? 0) <= 0 || !IMAGE_EXT_RE.test(obj.Key)) continue;
+            const rawName = obj.Key.split('/').pop() || obj.Key;
+            items.push({
+              key: obj.Key,
+              name: rawName.replace(/^\d{13}-[0-9a-f]{4}-/i, ''),
+              url: `${cfg.publicUrl}/${encodeKeyPath(obj.Key)}`,
+              lastModified: obj.LastModified ? obj.LastModified.toISOString() : '',
+              size: obj.Size ?? 0,
+            });
+          }
+        }
+        continuationToken = res.IsTruncated ? res.NextContinuationToken : undefined;
+      } while (continuationToken);
+
+      items.sort((a, b) => {
+        if (a.lastModified !== b.lastModified) return b.lastModified.localeCompare(a.lastModified);
+        return b.key.localeCompare(a.key);
+      });
+
+      return res.status(200).json({ ok: true, items: items.slice(0, 200) });
+    } catch (err) {
+      console.error('List media error:', err);
+      return res.status(500).json({
+        error: err instanceof Error ? err.message : '获取文章图床列表失败',
+      });
+    }
+  }
+
+  if (action === 'delete-media') {
+    const key = typeof body.key === 'string' ? body.key : '';
+    if (!key || !key.startsWith('media/') || key.includes('..')) {
+      return res.status(400).json({ error: '无效的媒体路径' });
+    }
+    try {
+      await client.send(new DeleteObjectCommand({ Bucket: cfg.bucketName, Key: key }));
+      return res.status(200).json({ ok: true });
+    } catch (err) {
+      console.error('Delete media error:', err);
+      return res.status(500).json({
+        error: err instanceof Error ? err.message : '删除媒体失败',
+      });
+    }
+  }
+
   if (action === 'delete') {
     const key = typeof body.key === 'string' ? body.key : '';
     if (!key || !key.startsWith('albums/') || key.includes('..')) {
