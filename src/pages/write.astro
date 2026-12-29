@@ -250,6 +250,10 @@ import { SITE } from '../config/site';
                   <ImagePlus class="h-3.5 w-3.5" />
                   <span class="hidden sm:inline">插图</span>
                 </button>
+                <button type="button" id="write-insert-bazi-btn" title="插入四柱八字排盘" class="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--link)] cursor-pointer">
+                  <span class="font-serif-title font-bold text-[12px] leading-none">命</span>
+                  <span class="hidden sm:inline">八字</span>
+                </button>
               </div>
 
               <span id="write-word-count" class="font-mono text-[11px] text-[var(--muted)] tabular-nums">
@@ -579,6 +583,103 @@ import { SITE } from '../config/site';
       </div>
     </dialog>
 
+    <!-- Bazi (四柱八字) Picker Dialog -->
+    <dialog
+      id="write-bazi-dialog"
+      aria-label="插入八字排盘"
+      class="m-auto w-[min(94vw,30rem)] rounded-2xl border border-[var(--line)] bg-[var(--card-bg)] p-0 text-[var(--text)] shadow-2xl backdrop:bg-black/45"
+    >
+      <div class="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
+        <h2 class="font-serif-title text-base font-bold text-[var(--heading)]">插入八字</h2>
+        <button
+          type="button"
+          id="bazi-dialog-close"
+          aria-label="关闭"
+          class="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--field-bg)] hover:text-[var(--link)] cursor-pointer"
+        >
+          <X class="h-4 w-4" />
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <!-- Gender -->
+        <div class="flex items-center gap-2">
+          <span class="font-medium text-[var(--heading)] shrink-0">造别：</span>
+          <label class="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] px-3 py-1 cursor-pointer has-[:checked]:border-[var(--link)] has-[:checked]:bg-[var(--accent-soft)] has-[:checked]:text-[var(--link)]">
+            <input type="radio" name="bazi-gender" value="乾造" checked class="sr-only" />
+            <span>乾造</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] px-3 py-1 cursor-pointer has-[:checked]:border-[var(--link)] has-[:checked]:bg-[var(--accent-soft)] has-[:checked]:text-[var(--link)]">
+            <input type="radio" name="bazi-gender" value="坤造" class="sr-only" />
+            <span>坤造</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] px-3 py-1 cursor-pointer has-[:checked]:border-[var(--link)] has-[:checked]:bg-[var(--accent-soft)] has-[:checked]:text-[var(--link)]">
+            <input type="radio" name="bazi-gender" value="" class="sr-only" />
+            <span>不标</span>
+          </label>
+        </div>
+
+        <!-- Quick Text Input -->
+        <div>
+          <input
+            id="bazi-quick-input"
+            type="text"
+            placeholder="快速输入，如：甲子 丙寅 戊辰 庚申"
+            class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"
+          />
+        </div>
+
+        <!-- 4 Pillar Selects -->
+        <div class="grid grid-cols-4 gap-2 text-center">
+          {['年柱', '月柱', '日柱', '时柱'].map((label, idx) => (
+            <div class="space-y-1.5">
+              <div class={`text-[11px] ${idx === 2 ? 'font-semibold text-[var(--link)]' : 'text-[var(--muted)]'}`}>
+                {label}
+              </div>
+              <select
+                data-bazi-stem={idx}
+                class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] py-1.5 text-center font-serif-title text-sm font-bold text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"
+              />
+              <select
+                data-bazi-branch={idx}
+                class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] py-1.5 text-center font-serif-title text-sm font-bold text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"
+              />
+            </div>
+          ))}
+        </div>
+
+        <!-- Live Preview -->
+        <div id="bazi-modal-preview" class="[&_.bazi-card]:my-0 [&_.bazi-card]:max-w-none"></div>
+
+        <!-- Optional Note -->
+        <div>
+          <input
+            id="bazi-note-input"
+            type="text"
+            placeholder="备注（可选，如：戊土日元生午月）"
+            class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"
+          />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            id="bazi-cancel-btn"
+            class="rounded-lg border border-[var(--line)] px-3.5 py-1.5 text-[var(--muted)] hover:text-[var(--heading)] cursor-pointer"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            id="bazi-insert-btn"
+            class="rounded-lg bg-[var(--link)] px-4 py-1.5 font-medium text-white hover:bg-[var(--focus)] cursor-pointer"
+          >
+            插入八字
+          </button>
+        </div>
+      </div>
+    </dialog>
+
     <!-- Toast -->
     <div
       id="write-toast"
@@ -586,6 +687,8 @@ import { SITE } from '../config/site';
     ></div>
 
     <script>
+      import { BRANCHES, STEMS, parseBaziText, renderBaziHtml } from '../utils/remark-bazi.mjs';
+
       const REPO = 'ShiningBlack/blog';
       const BRANCH = 'main';
       const TOKEN_KEY = 'sb-write-gh-token';
@@ -1039,9 +1142,13 @@ import { SITE } from '../config/site';
       function renderMarkdownSimple(md: string): string {
         const blocks: string[] = [];
         const codePlaceholders: string[] = [];
-        const withPlaceholders = md.replace(/```(\w*)\r?\n([\s\S]*?)```/g, (_, _lang, code) => {
+        const withPlaceholders = md.replace(/```(\w*)\r?\n([\s\S]*?)```/g, (_, lang, code) => {
           const idx = codePlaceholders.length;
-          codePlaceholders.push(`<pre><code>${escapeHtml(code.trimEnd())}</code></pre>`);
+          if (String(lang || '').toLowerCase() === 'bazi') {
+            codePlaceholders.push(renderBaziHtml(code.trimEnd()));
+          } else {
+            codePlaceholders.push(`<pre><code>${escapeHtml(code.trimEnd())}</code></pre>`);
+          }
           return `\n@@CODEBLOCK_${idx}@@\n`;
         });
 
@@ -2146,6 +2253,109 @@ import { SITE } from '../config/site';
 
       insertImgBtn?.addEventListener('click', () => openMediaDialog('insert'));
       propCoverUploadBtn?.addEventListener('click', () => openMediaDialog('cover'));
+
+      // ============================================================
+      // Bazi (四柱八字) Picker Dialog
+      // ============================================================
+      const baziBtn = document.getElementById('write-insert-bazi-btn');
+      const baziDialog = document.getElementById('write-bazi-dialog') as HTMLDialogElement | null;
+      const baziClose = document.getElementById('bazi-dialog-close');
+      const baziCancel = document.getElementById('bazi-cancel-btn');
+      const baziInsert = document.getElementById('bazi-insert-btn');
+      const baziQuick = document.getElementById('bazi-quick-input') as HTMLInputElement | null;
+      const baziNote = document.getElementById('bazi-note-input') as HTMLInputElement | null;
+      const baziPreview = document.getElementById('bazi-modal-preview');
+      const baziStemSelects = Array.from(document.querySelectorAll<HTMLSelectElement>('[data-bazi-stem]'));
+      const baziBranchSelects = Array.from(document.querySelectorAll<HTMLSelectElement>('[data-bazi-branch]'));
+
+      const defaultPillars: Array<[string, string]> = [
+        ['甲', '子'],
+        ['丙', '寅'],
+        ['戊', '辰'],
+        ['庚', '申'],
+      ];
+
+      baziStemSelects.forEach((sel, i) => {
+        sel.innerHTML = '';
+        for (const ch of STEMS) {
+          const opt = document.createElement('option');
+          opt.value = ch;
+          opt.textContent = ch;
+          sel.appendChild(opt);
+        }
+        sel.value = defaultPillars[i]?.[0] || '甲';
+      });
+
+      baziBranchSelects.forEach((sel, i) => {
+        sel.innerHTML = '';
+        for (const ch of BRANCHES) {
+          const opt = document.createElement('option');
+          opt.value = ch;
+          opt.textContent = ch;
+          sel.appendChild(opt);
+        }
+        sel.value = defaultPillars[i]?.[1] || '子';
+      });
+
+      function buildBaziBlockText(): string {
+        const gender =
+          (document.querySelector('input[name="bazi-gender"]:checked') as HTMLInputElement | null)?.value || '';
+        const pairs = [0, 1, 2, 3].map(
+          (i) => `${baziStemSelects[i]?.value || '甲'}${baziBranchSelects[i]?.value || '子'}`,
+        );
+        const lines: string[] = [];
+        if (gender) lines.push(`${gender}：${pairs.join(' ')}`);
+        else lines.push(pairs.join(' '));
+        const note = baziNote?.value.trim() || '';
+        if (note) lines.push(`备注：${note}`);
+        return lines.join('\n');
+      }
+
+      function syncBaziPreview() {
+        if (!baziPreview) return;
+        baziPreview.innerHTML = renderBaziHtml(buildBaziBlockText());
+      }
+
+      baziQuick?.addEventListener('input', () => {
+        const parsed = parseBaziText(baziQuick.value);
+        if (parsed.gender) {
+          const r = document.querySelector<HTMLInputElement>(
+            `input[name="bazi-gender"][value="${parsed.gender}"]`,
+          );
+          if (r) r.checked = true;
+        }
+        if (parsed.pillars.length === 4) {
+          parsed.pillars.forEach(([s, b], i) => {
+            if (baziStemSelects[i]) baziStemSelects[i].value = s;
+            if (baziBranchSelects[i]) baziBranchSelects[i].value = b;
+          });
+        }
+        syncBaziPreview();
+      });
+
+      baziStemSelects.forEach((s) => s.addEventListener('change', syncBaziPreview));
+      baziBranchSelects.forEach((b) => b.addEventListener('change', syncBaziPreview));
+      baziNote?.addEventListener('input', syncBaziPreview);
+      document.querySelectorAll<HTMLInputElement>('input[name="bazi-gender"]').forEach((r) => {
+        r.addEventListener('change', syncBaziPreview);
+      });
+
+      baziBtn?.addEventListener('click', () => {
+        syncBaziPreview();
+        baziDialog?.showModal();
+      });
+      baziClose?.addEventListener('click', () => baziDialog?.close());
+      baziCancel?.addEventListener('click', () => baziDialog?.close());
+      baziDialog?.addEventListener('click', (e) => {
+        if (e.target === baziDialog) baziDialog.close();
+      });
+
+      baziInsert?.addEventListener('click', () => {
+        const content = buildBaziBlockText();
+        insertAtCursor(`\n\`\`\`bazi\n${content}\n\`\`\`\n`, '');
+        baziDialog?.close();
+        showToast('已插入八字排盘');
+      });
       propCover?.addEventListener('input', syncCoverPreview);
       propCoverClearBtn?.addEventListener('click', () => {
         if (propCover) propCover.value = '';

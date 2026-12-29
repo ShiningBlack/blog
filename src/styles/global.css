@@ -575,3 +575,121 @@ img[data-zoomable] {
 .moment-gallery img:hover {
   opacity: 0.92;
 }
+
+/* Five-Element Colored Bazi (八字) Chart Card */
+.bazi-wood {
+  color: #16a34a;
+}
+.bazi-fire {
+  color: #dc2626;
+}
+.bazi-earth {
+  color: #9a5b25;
+}
+.bazi-metal {
+  color: #ca8a04;
+}
+.bazi-water {
+  color: #2563eb;
+}
+
+html.dark .bazi-wood {
+  color: #4ade80;
+}
+html.dark .bazi-fire {
+  color: #f87171;
+}
+html.dark .bazi-earth {
+  color: #d49a6a;
+}
+html.dark .bazi-metal {
+  color: #facc15;
+}
+html.dark .bazi-water {
+  color: #60a5fa;
+}
+
+.bazi-card {
+  margin: 1.5rem 0;
+  max-width: 440px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background-color: color-mix(in srgb, var(--field-bg) 55%, var(--card-bg));
+  padding: 0.95rem 1.15rem;
+  font-family: var(--sans);
+}
+
+.bazi-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px dashed var(--line);
+  font-size: 0.72rem;
+}
+
+.bazi-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  background-color: var(--accent-soft);
+  color: var(--link);
+  padding: 0.15rem 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.bazi-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  opacity: 0.88;
+}
+
+.bazi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.bazi-pillar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 10px;
+  padding: 0.55rem 0.25rem;
+  background-color: var(--card-bg);
+  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+
+.bazi-pillar-day {
+  background-color: color-mix(in srgb, var(--accent-soft) 65%, var(--card-bg));
+  border-color: color-mix(in srgb, var(--link) 35%, var(--line));
+}
+
+.bazi-pillar-label {
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-bottom: 0.15rem;
+}
+
+.bazi-char {
+  font-family: var(--serif);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.bazi-note {
+  margin-top: 0.75rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed var(--line);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--muted);
+}

@@ -209,7 +209,20 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
     <ImageLightbox />
 
     <script>
+      import { renderBaziHtml } from '../utils/remark-bazi.mjs';
+
       document.addEventListener('astro:page-load', () => {
+        document
+          .querySelectorAll<HTMLPreElement>('pre[data-language="bazi"], pre:has(> code.language-bazi)')
+          .forEach((pre) => {
+            const raw = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+            const html = renderBaziHtml(raw.trim());
+            const holder = document.createElement('div');
+            holder.innerHTML = html;
+            if (holder.firstElementChild) {
+              pre.replaceWith(holder.firstElementChild);
+            }
+          });
 
         const win = window as Window & { __sbRouteProgressBound?: boolean };
         if (!win.__sbRouteProgressBound) {
