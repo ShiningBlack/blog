@@ -147,6 +147,60 @@ function walkAst(node) {
   }
 }
 
+export function shikiBaziTransformer() {
+  const el = (tagName, className, children) => ({
+    type: 'element',
+    tagName,
+    properties: className ? { class: className } : {},
+    children,
+  });
+  const text = (value) => ({ type: 'text', value });
+
+  return {
+    name: 'shiki-bazi-card',
+    root(hast) {
+      if (String(this.options?.lang || '').toLowerCase() !== 'bazi') return hast;
+      const { gender, note, pillars } = parseBaziText(this.source || '');
+      if (pillars.length !== 4) return hast;
+
+      const cardChildren = [];
+      if (gender || note) {
+        const headerChildren = [];
+        if (gender) headerChildren.push(el('span', 'bazi-badge', [text(gender)]));
+        if (note) headerChildren.push(el('span', 'bazi-meta', [text(note)]));
+        cardChildren.push(el('div', 'bazi-header', headerChildren));
+      }
+
+      const pillarNodes = pillars.map(([stem, branch], idx) => {
+        const pCls = idx === 2 ? 'bazi-pillar bazi-pillar-day' : 'bazi-pillar';
+        return el('div', pCls, [
+          el('span', 'bazi-pillar-label', [text(PILLAR_LABELS[idx])]),
+          el('span', `bazi-char ${ELEMENT_CLASS[stem] || ''}`.trim(), [text(stem)]),
+          el('span', `bazi-char ${ELEMENT_CLASS[branch] || ''}`.trim(), [text(branch)]),
+        ]);
+      });
+
+      cardChildren.push(el('div', 'bazi-grid', pillarNodes));
+
+      return {
+        type: 'root',
+        children: [
+          {
+            type: 'element',
+            tagName: 'div',
+            properties: {
+              class: 'bazi-card',
+              role: 'group',
+              'aria-label': '四柱八字',
+            },
+            children: cardChildren,
+          },
+        ],
+      };
+    },
+  };
+}
+
 export default function remarkBazi() {
   return (tree) => {
     walkAst(tree);

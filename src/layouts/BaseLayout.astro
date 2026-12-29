@@ -209,31 +209,7 @@ const ogImage = image ? new URL(image, Astro.site ?? SITE.url).toString() : unde
     <ImageLightbox />
 
     <script>
-      import { parseBaziText, renderBaziHtml } from '../utils/remark-bazi.mjs';
-
       document.addEventListener('astro:page-load', () => {
-        document
-          .querySelectorAll<HTMLPreElement>(
-            'pre[data-language="bazi"], pre:has(> code.language-bazi), pre[data-language="plaintext"]',
-          )
-          .forEach((pre) => {
-            const raw = (pre.querySelector('code')?.textContent ?? pre.textContent ?? '').trim();
-            const isExplicit =
-              pre.dataset.language === 'bazi' ||
-              Boolean(pre.querySelector('code.language-bazi'));
-            if (!isExplicit) {
-              const parsed = parseBaziText(raw);
-              if (parsed.pillars.length !== 4) return;
-              if (!/^(?:乾造|坤造|男命|女命)/.test(raw) && !/描述[:：]|备注[:：]/.test(raw)) return;
-            }
-            const html = renderBaziHtml(raw);
-            const holder = document.createElement('div');
-            holder.innerHTML = html;
-            if (holder.firstElementChild) {
-              pre.replaceWith(holder.firstElementChild);
-            }
-          });
-
         const win = window as Window & { __sbRouteProgressBound?: boolean };
         if (!win.__sbRouteProgressBound) {
           win.__sbRouteProgressBound = true;

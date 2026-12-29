@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import { shikiBaziTransformer } from './src/utils/remark-bazi.mjs';
 
 export default defineConfig({
   site: 'https://www.shiningblack.xyz',
@@ -24,6 +25,7 @@ export default defineConfig({
           patterns: [],
         },
       ],
+      transformers: [shikiBaziTransformer()],
       themes: {
         light: 'github-light',
         dark: 'github-dark',
