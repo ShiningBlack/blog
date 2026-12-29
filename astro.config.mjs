@@ -17,6 +17,13 @@ export default defineConfig({
   ],
   markdown: {
     shikiConfig: {
+      langs: [
+        {
+          name: 'bazi',
+          scopeName: 'source.bazi',
+          patterns: [],
+        },
+      ],
       themes: {
         light: 'github-light',
         dark: 'github-dark',
