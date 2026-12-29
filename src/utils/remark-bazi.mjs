@@ -52,7 +52,7 @@ export function parseBaziText(raw) {
       gender = '坤造';
       continue;
     }
-    const noteMatch = line.match(/^(?:备注|说明|批注)[:：]\s*(.+)$/);
+    const noteMatch = line.match(/^(?:备注|说明|批注|描述|信息)[:：]\s*(.+)$/);
     if (noteMatch) {
       note = noteMatch[1].trim();
       continue;
@@ -113,16 +113,14 @@ export function renderBaziHtml(raw) {
 
   const badgeHtml = gender
     ? `<span class="bazi-badge">${escapeHtml(gender)}</span>`
-    : `<span class="bazi-badge">四柱八字</span>`;
-
-  const legendHtml =
-    '<span class="bazi-legend">' +
-    '<span class="bazi-wood">木</span>' +
-    '<span class="bazi-fire">火</span>' +
-    '<span class="bazi-earth">土</span>' +
-    '<span class="bazi-metal">金</span>' +
-    '<span class="bazi-water">水</span>' +
-    '</span>';
+    : '';
+  const metaHtml = note
+    ? `<span class="bazi-meta">${escapeHtml(note)}</span>`
+    : '';
+  const headerHtml =
+    badgeHtml || metaHtml
+      ? `<div class="bazi-header">${badgeHtml}${metaHtml}</div>`
+      : '';
 
   const pillarsHtml = pillars
     .map(([stem, branch], idx) => {
@@ -131,9 +129,7 @@ export function renderBaziHtml(raw) {
     })
     .join('');
 
-  const noteHtml = note ? `<div class="bazi-note">${escapeHtml(note)}</div>` : '';
-
-  return `<div class="bazi-card" role="group" aria-label="四柱八字"><div class="bazi-header">${badgeHtml}${legendHtml}</div><div class="bazi-grid">${pillarsHtml}</div>${noteHtml}</div>`;
+  return `<div class="bazi-card" role="group" aria-label="四柱八字">${headerHtml}<div class="bazi-grid">${pillarsHtml}</div></div>`;
 }
 
 function walkAst(node) {

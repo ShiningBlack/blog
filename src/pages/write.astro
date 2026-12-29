@@ -656,7 +656,7 @@ import { SITE } from '../config/site';
           <input
             id="bazi-note-input"
             type="text"
-            placeholder="备注（可选，如：戊土日元生午月）"
+            placeholder="一句话描述（可选，如：河北 · 财务）"
             class="w-full rounded-lg border border-[var(--line)] bg-[var(--field-bg)] px-3 py-2 text-xs text-[var(--heading)] focus:border-[var(--link)] focus:outline-none"
           />
         </div>
@@ -2307,7 +2307,7 @@ import { SITE } from '../config/site';
         if (gender) lines.push(`${gender}：${pairs.join(' ')}`);
         else lines.push(pairs.join(' '));
         const note = baziNote?.value.trim() || '';
-        if (note) lines.push(`备注：${note}`);
+        if (note) lines.push(`描述：${note}`);
         return lines.join('\n');
       }
 
